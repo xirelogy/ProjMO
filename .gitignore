@@ -1,0 +1,9 @@
+# Artifacts
+/bin/
+/dist/
+
+# Agentic files
+/AGENTS.md
+/.codegraph/
+/.codex/
+/pmo/

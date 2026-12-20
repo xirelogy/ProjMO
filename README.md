@@ -1,0 +1,30 @@
+# ProjMO
+
+ProjMO helps you and your coding agents manage a project in a folder of Markdown records and supporting files. Agents use a local MCP server to find documents, reserve record numbers and report edits. The browser lets you read records, follow links and review why a file changed.
+
+## Get started
+
+1. [Install ProjMO on Linux](docs/install.md) or [build it on macOS](docs/install.md#build-on-macos) for Apple silicon or Intel.
+2. Choose an existing folder or [create a catalog](docs/catalog.md#establish-a-catalog) for a new project.
+3. Connect [Claude Code](docs/connect.md#claude-code-in-one-project), [Codex](docs/connect.md#codex-in-one-project) or [another MCP client](docs/connect.md#other-stdio-clients) to the same folder.
+4. [Verify the connection](docs/connect.md#verify-the-connection). For an existing folder, start with a [read-only import preview](docs/first-migration.md). For a managed project, [file your first record](docs/agent-workflow.md).
+
+## Browse your project
+
+From a project directory with a PMO in `./pmo`, run the following commands with the installed launcher. For a source build, replace `"$HOME/.local/bin/projmo"` with the absolute path to your `bin/projmo`. Substitute your own folder if it has a different name.
+
+```sh
+"$HOME/.local/bin/projmo" status --root ./pmo
+"$HOME/.local/bin/projmo" check --root ./pmo
+"$HOME/.local/bin/projmo" serve --root ./pmo
+```
+
+Open the [local reader](http://127.0.0.1:8787/). Browse a catalog, search for an ID or choose [Planned today](docs/running.md#planning-views). The reader keeps project documents read-only.
+
+An agent can also share [temporary previews](docs/previews.md) with diagrams and questions. Save partial answers and return to them through **Previews**. Ask the agent to record decisions in the appropriate document before the preview expires or you stop the reader with Ctrl+C.
+
+## Keep your records portable
+
+Back up the documents, attachments and durable files in `.projmo/` together. Exclude `.projmo/.live/` from shared copies. ProjMO can rebuild its local SQLite cache from project data. See [reconciliation and recovery](docs/reconciliation.md) for details.
+
+[User guide](docs/README.md) · [MCP tool reference](docs/mcp.md) · [Changelog and schema compatibility](CHANGELOG.md)

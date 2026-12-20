@@ -1,0 +1,59 @@
+# ProjMO changelog
+
+Use `projmo version` to identify your executable. For a managed folder, `projmo status --root ./pmo` reports the format in `project_schema`. See [how to upgrade](docs/install.md#upgrade-projmo) for installation, checks and rollback.
+
+## Schema compatibility
+
+| Release | Release date | PMO schemas supported | SQLite schema | What changes the PMO format |
+| --- | --- | --- | --- | --- |
+| [0.1.6](#016) | 2026-12-19 | 1–7 | 2 | No change |
+| [0.1.5](#015) | 2026-12-17 | 1–7 | 2 | Optional effort ranges require schema 7 |
+| [0.1.4](#014) | 2026-12-17 | 1–6 | 2 | New PMOs and explicit storage conversions use schema 6 |
+| [0.1.3](#013) | 2026-12-17 | 1–5 | 2 | Batches require schema 4. Task types and effort rules require schema 5 |
+| [0.1.2](#012) | 2026-12-16 | 1–3 | 2 | Grouped statuses require schema 3 |
+| [0.1.1](#011) | 2026-12-16 | 1–2 | 2 | Recursive catalog roots require schema 2 |
+| [0.1.0](#010) | 2026-12-16 | 1 | 1 | Original path-based catalogs |
+
+New PMOs start on **schema 6**. Opening an existing PMO preserves its format. Adding a catalog feature can raise the schema to the minimum shown above. Before changing the format, back up the full PMO and check every client and reader against the target schema. The SQLite schema applies only to the rebuildable cache.
+
+## 0.1.6
+
+- Added [Markdown questions](docs/previews.md#ask-questions-in-a-preview) to temporary previews. Readers can save partial replies, add free text to a choice and return through **Previews**. Agents retrieve replies with `preview_answers`. Stopping the hosting reader discards the exchange.
+- Fixed overlapping Mermaid labels when a preview opens in a background tab.
+- Added [theme choices and sticky navigation](docs/running.md#browse-a-pmo-locally). Reservations expand on demand and link to other reserved documents.
+- The release source checksum now follows Go's list of embedded browser assets, including the theme script.
+
+Upgrading from 0.1.5 requires no PMO conversion. Restart the MCP client and reader to use questions.
+
+## 0.1.5
+
+- Fixed [number allocation](docs/reconciliation.md#number-allocation) when Markdown fragments or examples resemble record IDs. Imports can preserve historical numbers after owner review. Update every writer before [correcting a numbering jump](docs/agent-workflow.md#correct-a-numbering-jump).
+- Added [advisory reservations](docs/agent-workflow.md#coordinate-local-agents) for agents sharing a PMO. Reservations and the numbering fix work across supported schemas.
+- Added ranges for estimates and remaining forecasts. [Enable schema 7](docs/reconciliation.md#enable-effort-ranges) explicitly from schema 6. Spent time remains exact.
+
+## 0.1.4
+
+- Added schema 6 with incremental JSON Lines history and automatic recovery of local query data in `.projmo/.live/`. Existing PMOs on schemas 1–5 can [convert their storage](docs/reconciliation.md#convert-project-storage) with owner approval.
+- Added upgrade suggestions on MCP connection and in project status. The `build.pmo_schema` field reports the highest supported schema separately from the project's stored format.
+- Removed empty legacy index directories during moves, deletions, reclassification and synchronization.
+
+## 0.1.3
+
+- Added [nested batches](docs/catalog.md#delivery-batches), member status, numerical priorities, Kanban and [Planned today](docs/running.md#planning-views).
+- Added [engineering effort](docs/effort.md), duration conversion and workload comparisons. Shared tasks count once across a selection.
+
+## 0.1.2
+
+- Added [open and closed status groups](docs/catalog.md#status-categories) and filters across workflows. Flat status lists still support exact matches.
+- Added status badges to the reader and category information to MCP results.
+
+## 0.1.1
+
+- Added [recursive catalogs](docs/catalog.md#recursive-roots), fallback consolidation, attachment ownership, metadata for files without front matter and [review of import proposals](docs/first-migration.md#2-establish-the-target-structure).
+- Added [temporary previews](docs/previews.md) and [direct file views](docs/running.md#file-previews). Numbered catalogs sort by ID and backlinks group references by source document.
+- Changed the local cache to SQLite schema 2. ProjMO creates a separate cache file and rebuilds it from project data.
+
+## 0.1.0
+
+- Introduced local installation, the CLI, the stdio MCP server and the browser for Markdown records.
+- Added path-based catalogs, numbered records, guided import, change reports, history and reconciliation. Unversioned catalogs use schema 1. This release applies import catalog proposals immediately, so obtain approval before submitting them.
