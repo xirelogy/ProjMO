@@ -12,6 +12,12 @@ For a project using [status categories](catalog.md#status-categories), call `sea
 
 For [delivery batches](catalog.md#delivery-batches), store direct IDs in `members` and call `related` to see current accepted task statuses across the plan. Keep statuses on their respective records.
 
+### Show work in progress
+
+ProjMO strongly recommends reporting the start of task work immediately so others can see what is underway. Check the type’s allowed labels in `guide` and follow the project’s workflow. If the project has no in-progress stage, keep its existing conventions. Taking a reservation alone leaves the task unchanged.
+
+For example, if your team uses `investigating` for a risk under investigation, set `status: investigating` when you begin. Submit the edit with [report_changes](mcp.md#report_changes), its current version and a reason. Check the receipt and keep the new version for the next change. Report the appropriate stage when you pause, resume or finish. Close the task once you have verified its acceptance criteria.
+
 ## Coordinate local agents
 
 [Connect the agents](connect.md#share-one-pmo) to one managed PMO. Suppose one agent is investigating `RSK-001` and a second wants to review its evidence.

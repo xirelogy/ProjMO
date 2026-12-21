@@ -94,6 +94,73 @@ func TestStdioUpgradeAdvice(t *testing.T) {
 	connect(t, 7)
 }
 
+func TestStdioTaskStatusAdvice(t *testing.T) {
+	root := testutil.Fixture(t)
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	defer cancel()
+	session := connectStdio(t, ctx, root)
+	defer session.Close()
+	call := func(name string, args map[string]any) map[string]any {
+		t.Helper()
+		res, err := session.CallTool(ctx, &mcp.CallToolParams{Name: name, Arguments: args})
+		testutil.Require(t, err)
+		if res.IsError {
+			t.Fatal(name, res.Content)
+		}
+		var out map[string]any
+		testutil.Require(t, json.Unmarshal(document.Encode(res.StructuredContent), &out))
+		return out
+	}
+	checkAdvice := func(text string) {
+		t.Helper()
+		for _, phrase := range []string{"strongly recommends", "in-progress status if defined", "report_changes", "Reservations do not change status"} {
+			if !strings.Contains(text, phrase) {
+				t.Errorf("missing %q in %q", phrase, text)
+			}
+		}
+	}
+	checkAdvice(session.InitializeResult().Instructions)
+	for _, tc := range []struct {
+		key   string
+		task  bool
+		rules catalog.StatusRules
+		want  bool
+	}{
+		{"risk", true, catalog.StatusRules{Groups: map[string][]string{"open": {"queued", "investigating"}, "closed": {"settled"}}}, true},
+		{"job", true, catalog.StatusRules{Flat: []string{"new", "underway"}}, true},
+		{"note", false, catalog.StatusRules{Flat: []string{"active"}}, false},
+		{"effort", true, catalog.StatusRules{}, false},
+		{"archive", true, catalog.StatusRules{Groups: map[string][]string{"closed": {"active"}}}, false},
+	} {
+		def := catalog.Definition{Root: tc.key + "/", Task: tc.task, Statuses: tc.rules, ID: &catalog.Number{Prefix: strings.ToUpper(tc.key), Digits: 2}}
+		call("catalog", map[string]any{"action": "add", "kind": "type", "key": tc.key, "definition": def})
+		g := call("guide", map[string]any{"type": tc.key, "title": "Sample"})
+		if tc.want {
+			hint, _ := g["status_guidance"].(string)
+			checkAdvice(hint)
+		} else if g["status_guidance"] != nil {
+			t.Errorf("unexpected status advice for %s", tc.key)
+		}
+	}
+	r := call("reserve_id", map[string]any{"type": "risk", "title": "Delay", "request_id": "risk-id"})
+	path, body := r["path"].(string), r["template"].(string)
+	if !strings.Contains(body, "status: queued") {
+		t.Fatal(body)
+	}
+	testutil.Put(t, root, path, body)
+	call("report_changes", map[string]any{"reason": "File a risk", "request_id": "file-risk", "changes": []map[string]any{{"path": path, "reservation": r["reservation"]}}})
+	g := call("guide", map[string]any{"path": path})
+	hint, _ := g["status_guidance"].(string)
+	checkAdvice(hint)
+	version := g["record"].(map[string]any)["version"]
+	testutil.Put(t, root, path, strings.Replace(body, "status: queued", "status: investigating", 1))
+	call("report_changes", map[string]any{"reason": "Start investigation", "request_id": "start-risk", "changes": []map[string]any{{"path": path, "base_version": version}}})
+	rows := call("search", map[string]any{"status": "investigating", "status_category": "open"})["results"].([]any)
+	if len(rows) != 1 || rows[0].(map[string]any)["path"] != path {
+		t.Fatal(rows)
+	}
+}
+
 func TestStdio(t *testing.T) {
 	root := testutil.Fixture(t)
 	testutil.Put(t, root, "unfiled.md", "# A new note\n[Details](#tkt-091102--details)\n## TKT-091–102 — Details\nExample TKT-4000\n")

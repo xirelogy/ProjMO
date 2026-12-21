@@ -190,12 +190,26 @@ func (e *Engine) Catalog(a CatalogArgs) (map[string]any, error) {
 	return map[string]any{"catalog": c}, nil
 }
 
+// TaskStatusAdvice is conditional because the catalog defines allowed labels,
+// but only the project can say which one means work is underway.
+const TaskStatusAdvice = "When task work starts, ProjMO strongly recommends setting the project's in-progress status if defined and reporting it immediately with report_changes. Use only configured labels. Reservations do not change status."
+
 func (e *Engine) Guide(a catalog.GuideArgs) (map[string]any, error) {
 	result, err := e.guideRecord(a)
-	if err == nil && e.Config.CanSortPriority("", "") {
+	if err != nil {
+		return nil, err
+	}
+	def, _ := result["definition"].(catalog.Definition)
+	if record, ok := result["record"].(document.Doc); ok {
+		def = e.Config.Types[record.Type]
+	}
+	if def.Task && (len(def.Statuses.Groups["open"]) > 0 || len(def.Statuses.Flat) > 0) {
+		result["status_guidance"] = TaskStatusAdvice + " Report changes when work pauses, resumes or finishes. Verify acceptance and use the returned version for the next edit."
+	}
+	if e.Config.CanSortPriority("", "") {
 		result["priority_guidance"] = "Tasks and batches may have an independent positive integer priority. 1 is highest. Omit unset ranks. Use search with sort priority to rank across catalogs."
 	}
-	if err == nil && e.Config.Schema() == 5 {
+	if e.Config.Schema() == 5 {
 		result["effort_rules"] = e.Config.EffortRules()
 		result["effort_guidance"] = "Only task types accept effort, spent_effort and remaining_effort in whole engineering minutes, plus implemented_by as task IDs. Use convert_effort for supplied values. Omit unknowns. Call workload with basis mixed to compare planning demand without editing. Keep approximations separate from supplied forecasts."
 		result["effort_ranges"] = e.rangesEnabled()
@@ -203,7 +217,7 @@ func (e *Engine) Guide(a catalog.GuideArgs) (map[string]any, error) {
 			result["effort_guidance"] = result["effort_guidance"].(string) + " Estimates and remaining forecasts also accept [min, max]. Spent time must be exact."
 		}
 	}
-	return result, err
+	return result, nil
 }
 
 func (e *Engine) guideRecord(a catalog.GuideArgs) (map[string]any, error) {

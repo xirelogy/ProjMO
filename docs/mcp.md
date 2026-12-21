@@ -148,6 +148,8 @@ Requires `action`. `preview` returns status, catalog, finding counts and a sampl
 
 All arguments are optional. With no arguments, returns the catalog. Supply an accepted relative `path` to get `record` including its version. The response also includes a top-level `status_category` for that accepted record. For a new file give `title` and either `type` or a fallback `container`. A title alone uses the default fallback when configured. Optional `intent` describes your purpose. The response includes `definition`, proposed `path`, `template`, `container` and `needs_reservation`. No number is allocated. For projects using effort tracking, ProjMO returns `effort_ranges` indicating whether [range values](effort.md#estimate-a-range) can be stored. Use `subfolder` with a recursive root. Supplying an existing unregistered `path` can return its proposed assignment. Specify a valid `type` or `container` if ambiguous. A non-Markdown template has an empty body.
 
+When the selected task type has open or flat status labels, `status_guidance` recommends [reporting work in progress](agent-workflow.md#show-work-in-progress). The connection instructions also remind agents to do this. Use the project's own labels. The advice is optional and leaves templates, records and reservations unchanged.
+
 ## `reservations`
 
 ```json
