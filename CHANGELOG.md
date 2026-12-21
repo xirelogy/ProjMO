@@ -6,6 +6,7 @@ Use `projmo version` to identify your executable. For a managed folder, `projmo 
 
 | Release | Release date | PMO schemas supported | SQLite schema | What changes the PMO format |
 | --- | --- | --- | --- | --- |
+| [0.1.8](#018) | 2026-12-21 | 1–7 | 2 | No change |
 | [0.1.7](#017) | 2026-12-20 | 1–7 | 2 | No change |
 | [0.1.6](#016) | 2026-12-19 | 1–7 | 2 | No change |
 | [0.1.5](#015) | 2026-12-17 | 1–7 | 2 | Optional effort ranges require schema 7 |
@@ -16,6 +17,17 @@ Use `projmo version` to identify your executable. For a managed folder, `projmo 
 | [0.1.0](#010) | 2026-12-16 | 1 | 1 | Original path-based catalogs |
 
 New PMOs start on **schema 6**. Opening an existing PMO preserves its format. Adding a catalog feature can raise the schema to the minimum shown above. Before changing the format, back up the full PMO and check every client and reader against the target schema. The SQLite schema applies only to the rebuildable cache.
+
+## 0.1.8
+
+- A [stable version tag](docs/releases.md) starts GitHub Actions to test and package Linux and macOS binaries for AMD64 and ARM64. [Verify the checksums](docs/install.md#download-a-release) before installation.
+- Open [Options](docs/running.md#browse-a-pmo-locally) to see the running ProjMO version below Theme and Language.
+- MCP connection instructions and task guidance now recommend [reporting work in progress](docs/agent-workflow.md#show-work-in-progress) as soon as work starts, using the project’s configured status.
+- [Kanban](docs/running.md#choose-how-kanban-groups-cards) defaults to **Workflow** on every board, including individual catalogs. It shows five fixed columns with colored headings and independent status badges. Standalone boards use the available width. Use `serve --kanban-map` to customize placement and colors.
+- [Status badges](docs/running.md#read-documents-and-browse-collections) keep their colors across reader views, including per-type overrides. Finished statuses share green. Markdown tables use gray when a label has conflicting colors.
+- **By status** keeps exact columns in workflow order across searches, filters and card sorts. Use `serve --kanban-order` to prioritize specific stages.
+
+Upgrading from 0.1.7 requires no PMO or SQLite conversion. Save any decisions from temporary previews before restarting the reader.
 
 ## 0.1.7
 
