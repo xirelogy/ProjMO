@@ -6,7 +6,7 @@ ProjMO helps you and your coding agents manage a project in a folder of Markdown
 
 ## Get started
 
-[Install ProjMO on Linux](docs/install.md) or [build it on macOS](docs/install.md#build-on-macos) for Apple silicon or Intel. Then choose a walkthrough with prompts you can give your agent.
+[Download a Linux or macOS archive](docs/install.md#download-a-release) from a release with binary assets. You can also [install ProjMO on Linux](docs/install.md) or [build it on macOS](docs/install.md#build-on-macos) from source. Then choose a walkthrough with prompts you can give your agent.
 
 - **[Start a new PMO](docs/getting-started.md#start-a-new-pmo)** — Create a folder, choose what to track and file your first record.
 - **[Import existing project files](docs/getting-started.md#import-existing-project-files)** — Preview a working copy, review the proposed structure and verify that your IDs and links survived the move.

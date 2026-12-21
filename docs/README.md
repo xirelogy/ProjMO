@@ -10,6 +10,8 @@ Examples using `bin/projmo` assume a shell in the source directory. From another
 | --- | --- |
 | Start with an empty folder and file my first record | [Start a new PMO](getting-started.md#start-a-new-pmo) |
 | Keep existing documents, numbers and attachments | [Import existing project files](getting-started.md#import-existing-project-files) |
+| Download and verify a binary archive | [Linux and macOS downloads](install.md#download-a-release) |
+| Publish a stable release as a maintainer | [Tag, verify and recover a release](releases.md) |
 | Install, pin or switch a local release on Linux | [Local installation](install.md) |
 | Build for Apple silicon or Intel | [Build on macOS](install.md#build-on-macos) · [Cross-compile for macOS](install.md#cross-compile-for-macos) |
 | Build ProjMO, inspect a folder or browse documents | [CLI and local browser](running.md) |

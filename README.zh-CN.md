@@ -6,7 +6,7 @@ ProjMO 让你和编程智能体在同一个文件夹里管理项目。项目记�
 
 ## 快速上手
 
-你可以[在 Linux 上安装 ProjMO](docs/install.md)，也可以[在 macOS 上从源码构建](docs/install.md#build-on-macos)（支持 Apple 芯片和 Intel 处理器）。配套文档目前为英文。入门指南提供了可以直接发给智能体的提示词。
+如果发行版提供二进制文件，可以[下载 Linux 或 macOS 压缩包](docs/install.md#download-a-release)。你也可以从源码[在 Linux 上安装 ProjMO](docs/install.md)或[在 macOS 上构建 ProjMO](docs/install.md#build-on-macos)。配套文档目前为英文。入门指南提供了可以直接发给智能体的提示词。
 
 - **[新建 PMO](docs/getting-started.md#start-a-new-pmo)** — 创建项目记录文件夹，决定要跟踪哪些事项，然后写下第一条记录。
 - **[导入已有项目文件](docs/getting-started.md#import-existing-project-files)** — 在副本上预览导入结果，审核智能体建议的目录结构，导入后核对原有编号和链接。

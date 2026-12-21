@@ -1,6 +1,37 @@
 # Install ProjMO for local agents
 
-The CLI, MCP server, SQLite engine and browser assets travel together in one executable. Each MCP client launches its own process with a PMO root. On Linux, install a release once per user. On a Mac, [build from source](#build-on-macos) and use the executable directly.
+The CLI, MCP server, SQLite engine and browser assets travel together in one executable. Each MCP client launches its own process with a PMO root. On Linux, install a release once per user. On a Mac, run the executable directly.
+
+## Download a release
+
+Open [ProjMO releases](https://github.com/xirelogy/ProjMO/releases) and choose a stable tag. Download the separate `SHA256SUMS` and one matching archive from **Assets** into an empty directory. If the release has no binary assets, [build on Linux](#build-and-install) or [build on macOS](#build-on-macos).
+
+Run `uname -sm` on the target machine to choose the archive ending.
+
+| System and machine | Archive ending |
+| --- | --- |
+| Linux x86_64 | `-linux-amd64.tar.gz` |
+| Linux aarch64 | `-linux-arm64.tar.gz` |
+| Darwin x86_64 (Intel Mac) | `-darwin-amd64.tar.gz` |
+| Darwin arm64 (Apple silicon) | `-darwin-arm64.tar.gz` |
+
+From that directory, run the following commands with exactly one archive present. Compare the downloaded archive with its entry in the release checksum file, then verify the executable against the checksum inside the archive.
+
+```sh
+archive=$(echo projmo-*.tar.gz)
+awk -v file="$archive" '$2 == file {print}' SHA256SUMS > selected.sha256
+if [ "$(uname -s)" = Darwin ]; then
+  shasum -a 256 -c selected.sha256 &&
+    mkdir unpacked && tar -xzf "$archive" -C unpacked &&
+    cd unpacked && shasum -a 256 -c SHA256SUMS && ./projmo version
+else
+  sha256sum -c selected.sha256 &&
+    mkdir unpacked && tar -xzf "$archive" -C unpacked &&
+    cd unpacked && sha256sum -c SHA256SUMS && ./projmo version
+fi
+```
+
+Stop if either check fails. Confirm that `version` matches the tag without its leading `v` and that `platform` matches your machine. On Linux, continue with [installation](#install-a-packaged-binary) from the unpacked directory. On macOS, keep the verified executable at a stable path and use that path for the [reader](running.md) and [MCP client](connect.md). The macOS archives have no Developer ID signature or notarization. Follow your organization's security policy if macOS blocks the download.
 
 ## Build on macOS
 
@@ -107,4 +138,4 @@ Activation verifies the checksum and switches the symlink atomically. Restart cl
 
 From the release source directory, set `version` as in [Build and install](#build-and-install) and run `make release VERSION="$version"`. Transfer `dist/$version/projmo` and `dist/$version/SHA256SUMS` through a trusted channel to a Linux machine with the same architecture. Preserve the executable permission and [install the packaged binary](#install-a-packaged-binary). The receiving machine needs no Go toolchain or source checkout.
 
-`projmo version` reports the application version, platform, Go toolchain, source checksum, Git revision when available and supported PMO and SQLite schemas. The release source checksum covers Go files, module files, embedded browser assets and the Makefile. An unavailable Git revision appears as `unknown`.
+`projmo version` reports the application version, platform, Go toolchain, source checksum, Git revision when available and supported PMO and SQLite schemas. The release source checksum covers Go files, module files, embedded browser assets, the Makefile and the release build script. An unavailable Git revision appears as `unknown`.
