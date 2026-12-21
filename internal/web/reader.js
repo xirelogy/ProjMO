@@ -135,3 +135,17 @@ document.addEventListener("focusin", ({ target }) => {
     if (document.activeElement === target) revealCard(target);
   });
 });
+
+// Only tables that actually scroll need a tab stop. Watch the cells too:
+// widths can change after a font or an image finishes loading.
+function prepareTables(root) {
+  for (const table of root.querySelectorAll("article table:not(.contributions)")) {
+    const observer = new ResizeObserver(() => {
+      if (table.scrollWidth > table.clientWidth) table.tabIndex = 0;
+      else table.removeAttribute("tabindex");
+    });
+    observer.observe(table);
+    for (const cell of table.rows[0]?.cells || []) observer.observe(cell);
+  }
+}
+if (!document.querySelector(".preview")) prepareTables(document);

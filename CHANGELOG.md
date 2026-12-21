@@ -20,6 +20,7 @@ New PMOs start on **schema 6**. Opening an existing PMO preserves its format. Ad
 
 - Choose English, Simplified Chinese or Traditional Chinese for the [reader and preview controls](docs/running.md#choose-a-reader-language). The header keeps Previews visible and groups theme and language under Options.
 - Use **Tracked** in mixed collections. [Kanban](docs/running.md#planning-views) starts with records that have a status, orders numbered cards by descending ID within each prefix and scrolls long columns independently.
+- Markdown tables use more space and support horizontal keyboard scrolling in documents, previews and questions.
 
 These reader changes require no PMO or SQLite format change.
 

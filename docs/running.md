@@ -55,6 +55,8 @@ Theme and language choices need JavaScript. Your browser remembers these prefere
 
 ### Read documents and browse collections
 
+Markdown tables in documents, previews and questions can use more horizontal space than paragraphs. Column widths adjust to the content. Long links and code can wrap. If a wide table still needs more room, scroll inside it or focus it with Tab and use the arrow keys.
+
 Expand **Reservations** in the catalog to see each purpose and open any target by ID or path. The count is the number of reservations, even if one reservation covers several documents. The catalog shows **Reservations (0)** when none are active. On a reserved document, expand **Reservations** to see the reason, holder and expiry. **Also reserved** links to any other documents covered by the same reservation.
 
 The countdown uses your browser clock. Reload to see new reservations, renewals or releases. A storage warning means activity could not be checked. Use [MCP](agent-workflow.md#coordinate-local-agents) to coordinate changes.

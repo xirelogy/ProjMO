@@ -128,8 +128,14 @@ button:hover{background:var(--hover)}
 .pager{margin-top:16px}
 .bar{padding-bottom:16px;border:0;flex-wrap:wrap}
 .path,code,pre{font-family:ui-monospace,monospace}
-.layout{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:clamp(28px,4vw,80px);max-width:1220px;margin:0 auto}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:clamp(28px,4vw,80px);margin:0 auto}
+main:has(>.layout,>.preview){max-width:1480px}
 article{min-width:0;font-size:16px;line-height:1.75}
+article p,article li{max-width:76ch}
+article table:not(.contributions){overflow-wrap:break-word;max-width:100%;overscroll-behavior-inline:contain}
+article table :is(th,td){vertical-align:top}
+article table :is(a,code){overflow-wrap:anywhere}
+article table[tabindex]:focus-visible{outline-offset:0}
 .document{padding:clamp(18px,3vw,36px)}
 .document>:first-child{margin-top:0}
 .document>:last-child{margin-bottom:0}
@@ -278,7 +284,7 @@ a.today-filter{display:inline-flex;gap:7px;align-items:center;border:1px solid v
 .local-activity strong{color:var(--accent)}
 .local-activity small{display:block}
 .local-activity .until{font-weight:600;color:var(--ink)}
-[data-interactive]{max-width:880px;margin-inline:auto}
+[data-interactive]{max-width:1120px;margin-inline:auto}
 .question{min-width:0;margin:18px 0;padding:clamp(16px,3vw,30px)}
 .question h2{margin:0 0 12px;color:var(--accent);font-size:14px;letter-spacing:.02em}
 .question article>:first-child{margin-top:0}

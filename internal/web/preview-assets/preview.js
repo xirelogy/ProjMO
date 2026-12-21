@@ -77,6 +77,7 @@
 
   async function enhance(root) {
     readerUI.render(root);
+    prepareTables(root);
     formatLocalTimes(root);
     for (const code of root.querySelectorAll('pre code[class^="language-"]')) {
       const lang = code.className.slice(9);
