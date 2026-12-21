@@ -8,7 +8,7 @@ After [upgrading](install.md#upgrade-projmo), restart each client and the reader
 
 ## Prepare the paths
 
-[Install ProjMO on Linux](install.md) or [build it on macOS](install.md#build-on-macos). Choose an existing directory. A folder of ordinary Markdown works for discovery. For a new PMO, [initialize an empty directory](catalog.md) first.
+[Install ProjMO on Linux](install.md) or [build it on macOS](install.md#build-on-macos). Choose an existing directory. A folder of ordinary Markdown works for discovery. For a new PMO, [initialize an empty directory](getting-started.md#start-a-new-pmo) first.
 
 From the project you want to connect, check the executable and PMO paths. For a source build, set `projmo_bin` to the absolute path printed after building, for example `/Users/alex/src/projmo/bin/projmo` on a Mac.
 
@@ -114,7 +114,7 @@ Ask the agent to perform this check before editing.
 
 > Call ProjMO's project_status and catalog with action list. Show the file count, management state and type keys. Search for up to three files and show their relative paths. Leave the documents alone.
 
-Compare the result with the `status` output from [Prepare the paths](#prepare-the-paths). An unmanaged folder can have files and an empty catalog. For an initialized empty PMO expect an inbox and zero documents. Continue to the [tool reference](mcp.md), [import](first-migration.md) or [first edit](agent-workflow.md).
+Compare the result with the `status` output from [Prepare the paths](#prepare-the-paths). An unmanaged folder can have files and an empty catalog. For an initialized empty PMO expect an inbox and zero documents. Continue to [choose what to track](getting-started.md#2-decide-what-to-track), [preview existing files](getting-started.md#2-preview-without-making-changes) or [edit a managed record](agent-workflow.md).
 
 ## Troubleshooting
 

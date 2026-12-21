@@ -2,17 +2,21 @@
 
 Use this guide to connect an agent, manage a folder of records and browse your work. See the [changelog](../CHANGELOG.md) for release history and schema compatibility.
 
+**[Getting started](getting-started.md)** walks through a first project with prompts you can copy, example folders and checks you can do in the reader.
+
 Examples using `bin/projmo` assume a shell in the source directory. From another folder, use the absolute path to your build or the installed launcher and substitute your PMO root.
 
 | I want to… | Start here |
 | --- | --- |
+| Start with an empty folder and file my first record | [Start a new PMO](getting-started.md#start-a-new-pmo) |
+| Keep existing documents, numbers and attachments | [Import existing project files](getting-started.md#import-existing-project-files) |
 | Install, pin or switch a local release on Linux | [Local installation](install.md) |
 | Build for Apple silicon or Intel | [Build on macOS](install.md#build-on-macos) · [Cross-compile for macOS](install.md#cross-compile-for-macos) |
 | Build ProjMO, inspect a folder or browse documents | [CLI and local browser](running.md) |
 | Choose English, 简体中文 or 繁體中文 | [Reader language](running.md#choose-a-reader-language) |
 | Connect one project to an agent | [Claude Code](connect.md#claude-code-in-one-project) · [Codex](connect.md#codex-in-one-project) · [Other MCP clients](connect.md#other-stdio-clients) |
 | Check the connection or fix a setup problem | [MCP verification and troubleshooting](connect.md#verify-the-connection) |
-| Bring existing documents and supporting files into a managed PMO | [Guided import](first-migration.md) |
+| Handle external files, retired numbers or an interrupted import | [Guided import](first-migration.md) |
 | Choose types, numbering rules and fallback containers | [Project catalog](catalog.md) |
 | Create, edit or move records and explain changes | [Agent workflow](agent-workflow.md) |
 | Coordinate agents in one PMO | [Advisory reservations](agent-workflow.md#coordinate-local-agents) |
@@ -31,5 +35,3 @@ Examples using `bin/projmo` assume a shell in the source directory. From another
 | Find unreported changes or rebuild an index | [Reconciliation and recovery](reconciliation.md) |
 | Upgrade ProjMO or roll back | [Installation and upgrade checks](install.md#upgrade-projmo) |
 | Convert project storage or enable estimate ranges | [Storage conversion](reconciliation.md#convert-project-storage) · [Effort ranges](reconciliation.md#enable-effort-ranges) |
-
-**First visit to an existing folder?** Connect the client and ask the agent to call `import_pmo` with `{"action":"preview"}`. This inspects the folder without creating project files. Review the counts and sample before deciding what to adopt.

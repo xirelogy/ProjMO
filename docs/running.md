@@ -163,11 +163,11 @@ Follow [MCP setup](connect.md). The browser and MCP process can use the same fol
 
 ## New project
 
-[Create a catalog](catalog.md) and follow the [agent workflow](agent-workflow.md).
+[Start a new PMO](getting-started.md#start-a-new-pmo) to create a folder, choose a catalog and file your first record.
 
 ## Import an existing folder
 
-Use [guided import](first-migration.md) through MCP. Start with a preview.
+[Import existing project files](getting-started.md#import-existing-project-files) to preview a copy, review proposed changes and verify the result.
 
 ## Storage and recovery
 

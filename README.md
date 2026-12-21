@@ -4,10 +4,12 @@ ProjMO helps you and your coding agents manage a project in a folder of Markdown
 
 ## Get started
 
-1. [Install ProjMO on Linux](docs/install.md) or [build it on macOS](docs/install.md#build-on-macos) for Apple silicon or Intel.
-2. Choose an existing folder or [create a catalog](docs/catalog.md#establish-a-catalog) for a new project.
-3. Connect [Claude Code](docs/connect.md#claude-code-in-one-project), [Codex](docs/connect.md#codex-in-one-project) or [another MCP client](docs/connect.md#other-stdio-clients) to the same folder.
-4. [Verify the connection](docs/connect.md#verify-the-connection). For an existing folder, start with a [read-only import preview](docs/first-migration.md). For a managed project, [file your first record](docs/agent-workflow.md).
+[Install ProjMO on Linux](docs/install.md) or [build it on macOS](docs/install.md#build-on-macos) for Apple silicon or Intel. Then choose a walkthrough with prompts you can give your agent.
+
+- **[Start a new PMO](docs/getting-started.md#start-a-new-pmo)** — Create a folder, choose what to track and file your first record.
+- **[Import existing project files](docs/getting-started.md#import-existing-project-files)** — Preview a working copy, review the proposed structure and verify that your IDs and links survived the move.
+
+Already have a managed PMO? Connect [Claude Code](docs/connect.md#claude-code-in-one-project), [Codex](docs/connect.md#codex-in-one-project) or [another MCP client](docs/connect.md#other-stdio-clients), then [verify the connection](docs/connect.md#verify-the-connection).
 
 ## Browse your project
 
