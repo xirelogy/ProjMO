@@ -6,6 +6,7 @@ Use `projmo version` to identify your executable. For a managed folder, `projmo 
 
 | Release | Release date | PMO schemas supported | SQLite schema | What changes the PMO format |
 | --- | --- | --- | --- | --- |
+| [0.1.7](#017) | 2026-12-20 | 1–7 | 2 | No change |
 | [0.1.6](#016) | 2026-12-19 | 1–7 | 2 | No change |
 | [0.1.5](#015) | 2026-12-17 | 1–7 | 2 | Optional effort ranges require schema 7 |
 | [0.1.4](#014) | 2026-12-17 | 1–6 | 2 | New PMOs and explicit storage conversions use schema 6 |
@@ -16,13 +17,14 @@ Use `projmo version` to identify your executable. For a managed folder, `projmo 
 
 New PMOs start on **schema 6**. Opening an existing PMO preserves its format. Adding a catalog feature can raise the schema to the minimum shown above. Before changing the format, back up the full PMO and check every client and reader against the target schema. The SQLite schema applies only to the rebuildable cache.
 
-## Unreleased
+## 0.1.7
 
 - Choose English, Simplified Chinese or Traditional Chinese for the [reader and preview controls](docs/running.md#choose-a-reader-language). The header keeps Previews visible and groups theme and language under Options.
 - Use **Tracked** in mixed collections. [Kanban](docs/running.md#planning-views) starts with records that have a status, orders numbered cards by descending ID within each prefix and scrolls long columns independently.
-- Markdown tables use more space and support horizontal keyboard scrolling in documents, previews and questions.
+- [Markdown tables](docs/running.md#read-documents-and-browse-collections) use more space and support horizontal keyboard scrolling in documents, previews and questions.
+- Follow the [getting started guide](docs/getting-started.md) to create a PMO or import existing project files. The [README is also available in Simplified Chinese](README.zh-CN.md).
 
-These reader changes require no PMO or SQLite format change.
+Upgrading from 0.1.6 requires no PMO or SQLite format change. Save any decisions from temporary previews before restarting the reader.
 
 ## 0.1.6
 
