@@ -38,8 +38,10 @@ import (
 
 type Reader struct {
 	*engine.Engine
-	previews  *preview.Store
-	questions *preview.Sessions
+	previews    *preview.Store
+	questions   *preview.Sessions
+	kanbanOrder []string
+	kanbanMap   statusStyles
 }
 
 func New(e *engine.Engine) *Reader { return &Reader{Engine: e} }
@@ -63,10 +65,11 @@ var languageJS string
 var readerMessages string
 
 var browser = htmltmpl.Must(htmltmpl.New("browser").Funcs(htmltmpl.FuncMap{
-	"minuteHours": planning.Hours,
-	"hours":       planning.Interval.Hours,
-	"basename":    path.Base,
-	"displayName": func() string { return release.DisplayName },
+	"minuteHours":  planning.Hours,
+	"hours":        planning.Interval.Hours,
+	"basename":     path.Base,
+	"displayName":  func() string { return release.DisplayName },
+	"buildVersion": func() string { return release.Version },
 	"historyTime": func(stamp string) string {
 		when, err := time.Parse(time.RFC3339Nano, stamp)
 		if err != nil {
@@ -81,15 +84,45 @@ var errNotFound = errors.New("document not found")
 func (e *Reader) Serve(args []string) error {
 	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
 	port := flags.Int("port", 8787, "local TCP port (0 selects a free port)")
+	var order []string
+	flags.Func("kanban-order", "preferred mixed-board statuses, comma separated", func(value string) error {
+		for _, label := range strings.Split(value, ",") {
+			label = strings.TrimSpace(label)
+			if label == "" || slices.Contains(order, label) {
+				return fmt.Errorf("expected distinct nonempty status labels, got %q", label)
+			}
+			order = append(order, label)
+		}
+		return nil
+	})
+	var mappings []string
+	flags.Func("kanban-map", "set Kanban bucket and reader badge color with TYPE:STATUS=BUCKET,COLOR (repeatable)", func(value string) error {
+		mappings = append(mappings, value)
+		return nil
+	})
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
 	if flags.NArg() != 0 || *port < 0 || *port > 65535 {
-		return errors.New("usage: projmo serve [--port 0..65535] [--root ./pmo]")
+		return errors.New("usage: projmo serve [--port 0..65535] [--kanban-order LABEL,LABEL,...] [--kanban-map TYPE:STATUS=BUCKET,COLOR] [--root ./pmo]")
 	}
 	if _, err := e.Run(false, func() (map[string]any, error) { return e.Status(), nil }); err != nil {
 		return err
 	}
+	if len(order) > 0 {
+		stages := mixedStages(e.Config)
+		for _, label := range order {
+			if stages[label] == nil {
+				return fmt.Errorf("--kanban-order: unknown configured status %q", label)
+			}
+		}
+	}
+	e.kanbanOrder = order
+	styles, err := parseKanbanMap(e.Config, mappings)
+	if err != nil {
+		return err
+	}
+	e.kanbanMap = styles
 	ln, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", *port))
 	if err != nil {
 		return err
@@ -248,12 +281,12 @@ func (e *Reader) pageQuery(r *http.Request) (url.Values, error) {
 		id, suffix, _ := strings.Cut(strings.TrimPrefix(p, "/docs/"), "/")
 		switch suffix {
 		case "":
-		case "view/kanban":
-			memberView = "kanban"
+		case "view/kanban", "view/status", "view/workflow":
+			memberView = strings.TrimPrefix(suffix, "view/")
 		case "view/today", "planned/today":
 			memberToday = true
-		case "planned/today/view/kanban":
-			memberToday, memberView = true, "kanban"
+		case "planned/today/view/kanban", "planned/today/view/status", "planned/today/view/workflow":
+			memberToday, memberView = true, strings.TrimPrefix(suffix, "planned/today/view/")
 		default:
 			return nil, errNotFound
 		}
@@ -298,7 +331,10 @@ func (e *Reader) pageQuery(r *http.Request) (url.Values, error) {
 	return q, nil
 }
 
-type statusBadge struct{ Status, Category string }
+type statusBadge struct {
+	Status, Category string
+	cardStyle
+}
 
 type webItem struct {
 	Priority int64
@@ -372,6 +408,8 @@ func (e *Reader) activity(path string) localActivity {
 }
 
 type webPage struct {
+	Styles                                                                    statusStyles
+	TableTones                                                                string
 	Activity                                                                  localActivity
 	Priority                                                                  int64
 	CanSortPriority, CanSortID                                                bool
@@ -492,7 +530,8 @@ func (e *Reader) fillPage(v *webPage, q url.Values) error {
 		v.Selected = d
 		v.Activity = e.activity(d.Path)
 		v.Priority = e.Config.Priority(d)
-		v.SelectedBadge = statusBadge{d.Status, e.Config.StatusCategory(d)}
+		v.Styles = e.kanbanMap
+		v.SelectedBadge = v.Styles.Badge(d.Type, d.Status, e.Config.StatusCategory(d))
 		if len(q) == 0 {
 			if _, ok := e.Config.Types[d.Type]; ok {
 				v.Type = d.Type
@@ -541,7 +580,7 @@ func (e *Reader) fillPage(v *webPage, q url.Values) error {
 	v.CanSortPriority = e.Config.CanSortPriority(v.Type, v.Container)
 	v.CanSortID = e.canSortID(q)
 	v.Sort = q.Get("sort")
-	if v.Sort == "" && v.CanSortID && (v.Type != "" || v.Plans.View == "kanban") {
+	if v.Sort == "" && v.CanSortID && (v.Type != "" || v.Plans.View != "") {
 		v.Sort = "id-desc"
 	}
 	clear := maps.Clone(q)
@@ -612,7 +651,7 @@ func (e *Reader) fillPage(v *webPage, q url.Values) error {
 		if title == "" {
 			title = path.Base(p)
 		}
-		item := webItem{Priority: e.Config.Priority(d), Title: title, Path: p, URL: e.documentURL(p, ""), statusBadge: statusBadge{d.Status, row["status_category"].(string)}, Excerpt: row["excerpt"].(string)}
+		item := webItem{Priority: e.Config.Priority(d), Title: title, Path: p, URL: e.documentURL(p, ""), statusBadge: e.kanbanMap.Badge(d.Type, d.Status, row["status_category"].(string)), Excerpt: row["excerpt"].(string)}
 		if batchList && d.ID != "" {
 			item.TargetVersion, item.TargetDate = batchTargets(d)
 		}
@@ -621,7 +660,7 @@ func (e *Reader) fillPage(v *webPage, q url.Values) error {
 	if err := e.itemEffort(v); err != nil {
 		return err
 	}
-	if v.Plans.View == "kanban" {
+	if v.Plans.View != "" {
 		e.kanban(v)
 	}
 	return nil
@@ -715,7 +754,13 @@ func (e *Reader) fillDocument(v *webPage) error {
 		return err
 	}
 	if d.Markdown() {
-		return e.renderMarkdown(v, []byte(body))
+		if err := e.renderMarkdown(v, []byte(body)); err != nil {
+			return err
+		}
+		if strings.Contains(string(v.Body), "<table>") {
+			v.TableTones, err = e.kanbanMap.tableTones(e.Config)
+		}
+		return err
 	}
 	v.DownloadURL = (&url.URL{Path: "/downloads/" + d.Path}).String()
 	if document.ImageType(d.Path) != "" {

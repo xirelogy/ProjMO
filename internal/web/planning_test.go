@@ -57,7 +57,11 @@ func TestPlanningViews(t *testing.T) {
 		"/all/planned/today/view/kanban":                              112,
 		"/catalog/job/search/Work/view/kanban":                        112,
 	} {
-		if got := strings.Count(get(uri), `class="plan-card"`); got != count {
+		body := get(uri)
+		if !strings.Contains(body, `class="board workflow"`) {
+			t.Errorf("%s did not default to Workflow", uri)
+		}
+		if got := strings.Count(body, `class="plan-card"`); got != count {
 			t.Fatalf("%s: %d vs %d", uri, got, count)
 		}
 	}
@@ -65,10 +69,13 @@ func TestPlanningViews(t *testing.T) {
 	if strings.Contains(page, ">No status<") || strings.Contains(page, ">No label<") {
 		t.Fatal("implicit Kanban must filter untracked cards")
 	}
-	for _, s := range []string{"Tracked <b>113", "All <b>114", "custom", "<span>waiting</span><b>0", `href="/catalog/job/planned/today/view/kanban"`} {
+	for _, s := range []string{"Tracked <b>113", "All <b>114", "custom", `data-bucket="unmapped"`, `href="/catalog/job/planned/today/view/kanban"`} {
 		if !strings.Contains(page, s) {
 			t.Fatal(s)
 		}
+	}
+	if !strings.Contains(get("/catalog/job/view/status"), "<span>waiting</span><b>0") {
+		t.Fatal("By status lost an empty configured column")
 	}
 	page = get("/catalog/job/category/all/view/kanban")
 	if !strings.Contains(page, ">No status<") || !strings.Contains(page, `href="/catalog/job/category/all"`) {

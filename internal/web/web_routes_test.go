@@ -113,7 +113,7 @@ func TestListRefreshStatus(t *testing.T) {
 	if !strings.Contains(get(list, 200), `data-status="done">done</span>`) {
 		t.Fatal("refresh missed updated task status")
 	}
-	if doc := get("/files/tasks/review.md", 200); !strings.Contains(doc, `<dt data-ui>Status</dt><dd><span class="status" data-category="" data-status="done">done</span>`) || strings.Contains(doc, "<dt data-ui>Category</dt>") {
+	if doc := get("/files/tasks/review.md", 200); !strings.Contains(doc, `<dt data-ui>Status</dt><dd><span class="status" data-tone="green" data-category="" data-status="done">done</span>`) || strings.Contains(doc, "<dt data-ui>Category</dt>") {
 		t.Fatal("missing flat status badge or guessed a category")
 	}
 	if !strings.Contains(get(list+"/status/open", 200), `value="open" selected`) {

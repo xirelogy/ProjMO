@@ -52,8 +52,8 @@ async function client(project = root) {
     },
   };
 }
-async function serve(port = "0", project = root) {
-  const server = run(project, "serve", "--port", port);
+async function serve(port = "0", project = root, ...args) {
+  const server = run(project, "serve", "--port", port, ...args);
   const msg = (await once(server.stderr, "data"))[0].toString();
   console.log(msg);
   const base = msg.match(/http:\/\/127.0.0.1:\d+/)[0];
@@ -83,6 +83,7 @@ async function checkDiagram(p) {
   let browser;
   try {
     browser = await chromium.launch({ executablePath: process.env.CHROMIUM || "/usr/bin/chromium" });
+    await require("./status-colors.cjs")({ browser, client, serve, root: tmp + "/badges" });
     let a = await client();
     const body = {
       title: "How a reservation works",
@@ -226,6 +227,7 @@ async function checkDiagram(p) {
     server = await serve();
     await require("./ranges.cjs")({ browser, root, base: server.base, client: a });
     await require("./reader-controls.cjs")({ browser, root, base: server.base, client: a });
+    await require("./options-version.cjs")({ browser, base: server.base, client: a });
     await require("./themes.cjs")({ browser, base: server.base, client: a });
     await require("./languages.cjs")({ browser, base: server.base, client: a });
     await require("./tables.cjs")({ browser, root, base: server.base, client: a });

@@ -155,7 +155,7 @@ func (e *Reader) listQuery(u *url.URL) (url.Values, error) {
 	if q.Has("planned") && q.Get("planned") != "today" {
 		return nil, errNotFound
 	}
-	if q.Get("view") == "kanban" {
+	if isBoard(q.Get("view")) {
 		if q.Has("folder") && (!e.listDefinition(q).Nested() || !document.Source(q.Get("folder"))) {
 			return nil, errNotFound
 		}
@@ -218,7 +218,7 @@ func (e *Reader) folderNavigation(v *webPage, q url.Values) string {
 	}
 	dir := q.Get("folder")
 	root := def.Directory()
-	plan := q.Get("view") == "kanban"
+	plan := isBoard(q.Get("view"))
 	if plan && dir == "" {
 		return ""
 	}
@@ -283,7 +283,7 @@ func categoryLinks(q url.Values, counts engine.CategoryCounts, grouped bool) []c
 		return nil
 	}
 	current := q.Get("status_category")
-	if current == "" && q.Get("view") == "kanban" && counts.Mixed() {
+	if current == "" && isBoard(q.Get("view")) && counts.Mixed() {
 		current = "tracked"
 	}
 	if current == "" || current == "tracked" && !counts.Mixed() {

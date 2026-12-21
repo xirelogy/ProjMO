@@ -58,7 +58,7 @@ module.exports = async function readerLayout({ browser, base, root, client }) {
     [320, 640],
   ]) {
     await page.setViewportSize({ width, height });
-    await page.goto(board);
+    await page.goto(base + "/catalog/flow/view/status");
     const lanes = page.locator(".lane-cards");
     assert.equal(await lanes.count(), 2);
     await lanes.first().focus();
@@ -117,7 +117,7 @@ module.exports = async function readerLayout({ browser, base, root, client }) {
   assert.deepEqual(await page.locator(".lane h3 span").allTextContents(), ["Working", "Finished"]);
   await page.locator('select[name="sort"]').selectOption("path");
   await page.locator('form[role="search"] button').click();
-  await page.waitForURL("**/sort/path/view/kanban");
+  await page.waitForURL("**/sort/path/view/status");
   assert.match(await page.locator(".plan-card").first().innerText(), /FL-001/);
   await page.locator(".plan-card").first().tap();
   await page.waitForURL("**/files/flow/001.md");

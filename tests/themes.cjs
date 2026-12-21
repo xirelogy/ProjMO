@@ -151,3 +151,5 @@ module.exports = async function themes({ browser, base, client }) {
     "PASS live system theme, explicit choices, persistence, contrast, focus and blocked storage",
   );
 };
+
+module.exports.contrast = contrast;

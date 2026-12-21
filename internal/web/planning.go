@@ -14,21 +14,28 @@ import (
 
 type planningPage struct {
 	View, ListURL, KanbanURL, TodayURL string
+	WorkflowURL, StatusURL             string
+	Workflow                           bool
 	Columns                            []kanbanColumn
 }
 
 type kanbanColumn struct {
-	NoStatus bool
-	Label    string
-	Cards    []webItem
+	NoStatus     bool
+	Bucket, Tone string
+	Label        string
+	Cards        []webItem
+}
+
+func isBoard(view string) bool {
+	return view == "kanban" || view == "status" || view == "workflow"
 }
 
 func listPlans(q url.Values) planningPage {
 	target := maps.Clone(q)
 	target.Del("offset")
 	var plans planningPage
-	if target.Get("view") == "kanban" {
-		plans.View = "kanban"
+	if view := target.Get("view"); isBoard(view) {
+		plans.View = view
 	}
 	// Toggling the day leaves the current layout and folder scope intact.
 	toggle := maps.Clone(target)
@@ -38,12 +45,16 @@ func listPlans(q url.Values) planningPage {
 		toggle.Set("planned", "today")
 	}
 	plans.TodayURL = listPath(toggle)
-	if plans.View == "kanban" {
+	if plans.View != "" {
 		target.Del("view")
 	}
 	plans.ListURL = listPath(target)
-	target.Set("view", "kanban")
+	target.Set("view", cmp.Or(plans.View, "kanban"))
 	plans.KanbanURL = listPath(target)
+	target.Set("view", "workflow")
+	plans.WorkflowURL = listPath(target)
+	target.Set("view", "status")
+	plans.StatusURL = listPath(target)
 	return plans
 }
 
@@ -70,12 +81,15 @@ func (e *Reader) memberPlans(v *webPage, view string) {
 		}
 	}
 	v.Permalink = base
-	if view == "kanban" {
-		v.Permalink += "/view/kanban"
-		toggle += "/view/kanban"
+	if isBoard(view) {
+		v.Permalink += "/view/" + view
+		toggle += "/view/" + view
 	}
-	v.Plans = planningPage{View: view, ListURL: base, KanbanURL: base + "/view/kanban", TodayURL: toggle}
-	if view == "kanban" {
+	v.Plans = planningPage{
+		View: view, ListURL: base, KanbanURL: base + "/view/" + cmp.Or(view, "kanban"), TodayURL: toggle,
+		WorkflowURL: base + "/view/workflow", StatusURL: base + "/view/status",
+	}
+	if isBoard(view) {
 		for _, m := range v.Members {
 			if !m.Repeated && (!m.Batch || v.Day != "") {
 				e.addPlanningItem(v, e.Accepted[m.Path], m.State)
@@ -99,14 +113,20 @@ func (e *Reader) addPlanningItem(v *webPage, d document.Doc, state string) {
 	if d.ID != "" {
 		title = strings.TrimPrefix(title, d.ID+" — ")
 	}
+	badge := e.kanbanMap.Badge(d.Type, d.Status, e.Config.StatusCategory(d))
 	v.Items = append(v.Items, webItem{Priority: e.Config.Priority(d), ID: d.ID, Title: title, Path: d.Path, URL: e.documentURL(d.Path, ""),
 		TypeLabel: v.Types[d.Type], State: state,
-		statusBadge: statusBadge{Status: d.Status, Category: e.Config.StatusCategory(d)}})
+		statusBadge: badge})
 }
 
 // Preserve each record's exact label, including custom and unclassified stages.
 // For mixed workflows order open stages before closed ones.
 func (e *Reader) kanban(v *webPage) {
+	v.Plans.Workflow = v.Plans.View != "status"
+	if v.Plans.Workflow {
+		v.Plans.Columns = workflowColumns(v.Items)
+		return
+	}
 	groups := map[string][]webItem{}
 	for _, item := range v.Items {
 		groups[item.Status] = append(groups[item.Status], item)
@@ -131,13 +151,15 @@ func (e *Reader) kanban(v *webPage) {
 				add(label, v.Status == "" && v.Category != "open" && v.Category != "closed")
 			}
 		}
-	}
-	keys := slices.Sorted(maps.Keys(groups))
-	for _, category := range []string{"open", "", "closed"} {
-		for _, key := range keys {
-			if cards := groups[key]; key != "" && len(cards) > 0 && cards[0].Category == category {
-				add(key, false)
+		// Keep unexpected labels after the configured single-type columns.
+		for _, label := range slices.Sorted(maps.Keys(groups)) {
+			if label != "" {
+				add(label, false)
 			}
+		}
+	} else {
+		for _, label := range mixedColumnOrder(e.Config, e.kanbanOrder, groups) {
+			add(label, false)
 		}
 	}
 	add("", false)

@@ -8,6 +8,8 @@ const usage = `projmo <command> [--root ./pmo]
   init                 create a managed PMO with an inbox
   mcp                  run the MCP server over stdio
   serve [--port 8787]  browse documents and previews at http://127.0.0.1:8787/
+      [--kanban-order LABEL,LABEL,...]  prefer this status order on mixed boards
+      [--kanban-map TYPE:STATUS=BUCKET,COLOR]  set a Kanban bucket and reader badge color
   status               show inventory counts
   check                verify file contents, links and index entries
   sync                 refresh SQLite and repair legacy JSON entries

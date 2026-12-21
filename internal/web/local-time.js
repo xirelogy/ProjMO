@@ -16,7 +16,9 @@ document.addEventListener("reader-language", () => formatLocalTimes(document));
 
 // Style the Status column in Markdown registers without changing the source
 // or interpreting its text as HTML. Leave empty cells and code samples alone.
-for (const table of document.querySelectorAll("article > .document table")) {
+const register = document.querySelector("article > .document[data-status-tones]");
+const statusTones = JSON.parse(register?.dataset.statusTones ?? "{}");
+for (const table of register?.querySelectorAll("table") ?? []) {
   for (const header of table.querySelectorAll("thead th")) {
     if (header.textContent.trim().toLowerCase() !== "status") continue;
     for (const row of table.querySelectorAll("tbody tr")) {
@@ -26,6 +28,8 @@ for (const table of document.querySelectorAll("article > .document table")) {
       const badge = document.createElement("span");
       badge.className = "status";
       badge.dataset.status = label;
+      const key = label.toLowerCase();
+      badge.dataset.tone = Object.hasOwn(statusTones, key) ? statusTones[key] : "gray";
       badge.dataset.category = "";
       badge.append(...cell.childNodes);
       cell.append(badge);

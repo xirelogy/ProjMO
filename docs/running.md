@@ -41,7 +41,9 @@ Open the [catalog](http://127.0.0.1:8787/) and select a record type or fallback 
 
 The header stays visible as you scroll. Use the ProjMO logo to return to the catalog or **Previews** to open the preview list. On larger screens, column headings stay above long document lists. On short screens, the **Save answers** bar moves to the end of the questions to leave more space for reading.
 
-Open **Options** (the gear in the header) to see the current theme and language. Select either row to open its choices. A checkmark shows the current choice. Select an item to apply it and return to Options. Use the back arrow or Escape to return without changing the setting. Escape from Options closes the menu.
+Open **Options** (the gear in the header) to see the current theme and language. The last row shows the version of ProjMO serving the page, including any development suffix. Compare it with the `version` field from the serving executable’s `version` command.
+
+Select Theme or Language to open its choices. A checkmark shows the current choice. Select an item to apply it and return to Options. Use the back arrow or Escape to return without changing the setting. Escape from Options closes the menu.
 
 Choose **Options → Theme** to select **System**, **Light** or **Dark**. System is the default and follows changes to the device setting while you read. Light and Dark keep the selected appearance. To try it, choose Dark, open a document and reload. Switch back to System to follow the device again.
 
@@ -65,7 +67,20 @@ Choose **Previews** to see [temporary explanations and visuals](previews.md) at 
 
 Select **Catalog** in the breadcrumb to choose another list. The **Status** badge shows the record status from front matter or reported metadata. A dash means no status is set. Open the document to see its index state in the sidebar.
 
-Status badges also appear in document metadata. With JavaScript enabled, the reader styles labels in Markdown tables headed **Status**. The record sidebar shows the category separately when mapped.
+A record keeps the same badge color across List, both Kanban views, document metadata, batch members, parent links and effort contributions. The sidebar shows the category separately when mapped.
+
+| Badge color | Example statuses |
+| --- | --- |
+| Slate | draft, proposed |
+| Blue | open, ready, planned |
+| Purple | active, in progress |
+| Orange | review, testing |
+| Yellow | paused, deferred |
+| Red | blocked, failed |
+| Green | done, completed, closed, resolved |
+| Gray | cancelled, rejected, unfamiliar labels |
+
+With JavaScript enabled, the reader also colors labels in Markdown tables headed **Status**. It preserves the text and ignores capitalization when matching labels. A cell has no record type, so it stays gray if different types use different colors for that label. Empty cells, dashes, code samples and images stay as written.
 
 For [grouped types](catalog.md#status-categories), the catalog card shows the open count and file total. Use **Open** and **Closed** to filter by the project's status categories. Counts apply to matching files in the current folder and its descendants before pagination. Text and exact status filters narrow the counts. **All** includes files without a status. Switching categories keeps the other filters and returns to the first page. **Clear filters** resets the category, exact status and search term.
 
@@ -104,11 +119,12 @@ Type and container paths use the keys in the project's catalog. A record ID give
 
 ## Planning views
 
-Choose **Planned today** on the catalog home page to open today's work in **List**. Choose **Kanban** to group the same results by status. In either view, select **Planned today** to toggle the date filter. You can do this across the project, in a catalog or folder, or inside a batch. The reader creates no board documents.
+Choose **Planned today** on the catalog home page to open today's work in **List**. Choose **Kanban** to group the same results by workflow stage. In either view, select **Planned today** to toggle the date filter. You can do this across the project, in a catalog or folder, or inside a batch. The reader creates no board documents.
 
 | Scope | Example |
 | --- | --- |
-| All files by status | `/all/view/kanban` |
+| All files by workflow stage | `/all/view/kanban` |
+| All files by exact status | `/all/view/status` |
 | Today's tasks and batches in List | `/all/planned/today` |
 | Today's tasks and batches in Kanban | `/all/planned/today/view/kanban` |
 | Open [risks](catalog.md) scheduled for today | `/catalog/risk/category/open/planned/today` |
@@ -118,7 +134,41 @@ Choose **Planned today** on the catalog home page to open today's work in **List
 
 Kanban defaults to descending numeric IDs within each column, including **All files**, **Planned today** and batch boards. Each prefix has its own sequence. For example, ACT-12 comes before ACT-9, then RSK-100 follows the ACT group. Ties and unnumbered cards use ascending path order, with unnumbered cards last. Text search retains relevance ordering. The batch List preserves the order in the batch record.
 
-**Kanban** puts each record in its exact status column. A single type follows the status order in its definition. Mixed catalogs share columns by label and retain each record's own badge. Choose **All** in a mixed collection to include the **No status** column. Select a card to open the record.
+### Choose how Kanban groups cards
+
+**Workflow** is the default on every Kanban board, including individual catalogs, folders, **All files** and batch members. Five colored headings stay in place even when a stage has no cards. The badge on each card keeps its original status and has its own color. For example, a blocked task has a red badge under the purple **In Progress** heading.
+
+| Column | Typical statuses |
+| --- | --- |
+| Backlog | draft, proposed, new |
+| Ready | open, planned, pending |
+| In Progress | active, implementing, blocked |
+| Verification | review, testing, QA |
+| Done | closed, done, completed |
+
+ProjMO uses the project's [status categories](catalog.md#status-categories) to distinguish open work from closed work. Closed records go to **Done** except for cancelled, rejected or abandoned work. **Deferred**, **Cancelled** and **Unmapped** appear after Done when needed. Unclassified labels and unfamiliar open stages appear in **Unmapped** until you map them. Choose **All** in a mixed collection to include **No status** at the far right.
+
+To choose a bucket and badge color together, start the reader with one `--kanban-map` per status. From the source directory, for a project in `./pmo` with a type named `risk` and a configured status named `triage`, run the following command.
+
+```sh
+bin/projmo serve --root ./pmo --kanban-map risk:triage=verification,red
+```
+
+Open **All files → Kanban**. Matching risks appear in Verification with a red **triage** badge. Other types can use the same label differently. Use an exact type key and label, a bucket of `backlog`, `ready`, `progress`, `verification`, `done`, `deferred`, `cancelled` or `unmapped`, and a color of `slate`, `blue`, `purple`, `orange`, `green`, `yellow`, `red`, `gray`, `teal` or `indigo`. The bucket controls placement in Workflow. The badge color follows the record throughout the reader. Open the risk to check its red badge in the sidebar. Filters and completion counts still use the original category. Restart without the flag to clear it.
+
+**By status** shows one column per exact label. In this mode, single-type catalogs follow the status order in their definition. Switch grouping on any board and bookmark the resulting address to reopen it with the same grouping and filters.
+
+On **All files** and batch boards, ProjMO combines the [status sequences](catalog.md#status-categories) across the project before applying filters. For example, if one type uses `draft → review` and another uses `review → deferred`, the board shows **draft → review → deferred**. Hiding review leaves draft before deferred. Sorting the cards leaves the columns in place.
+
+Open stages come first, followed by flat status lists, unmapped labels and closed stages. When one label is both open and closed across types, its column stays with open work. ProjMO aligns parallel sequences by step. At the same step, batch stages come first for open work and last for closed work. Remaining ties follow label order. Conflicting sequences use a stable order across filters.
+
+To choose a different order for mixed boards, pass `--kanban-order` when starting the reader. The preference applies when you select **By status**. For example, from the source directory with a project that defines both `review` and `triage` as open statuses, run the following command.
+
+```sh
+bin/projmo serve --root ./pmo --kanban-order triage,review
+```
+
+Open **All files → Kanban → By status**. When both stages have cards, triage and review appear first in that order. Listed labels take priority within their own group. Other labels keep their relative order. Use exact, distinct labels from the project. The preference applies to everyone using this reader until it stops. Omit the flag to return to automatic ordering. The command leaves project files unchanged.
 
 In a catalog, folder or **All files**, Kanban fits below the search and filter controls. If the controls leave too little room for cards, scroll the page to bring the board into view. Scroll a long column independently. Its heading and total stay above the cards. Scroll sideways to see more columns. With focus on a column or card, use Left and Right to move between columns and Up and Down to move between cards. Home and End reach the first and last cards.
 

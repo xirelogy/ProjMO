@@ -30,11 +30,32 @@ module.exports = async function checkPlanning({ browser, root, base, client }) {
     const page = await browser.newPage({ viewport: { width, height: 840 }, timezoneId });
     page.setDefaultTimeout(4000);
     await page.clock.install({ time: new Date("2027-03-11T07:59:00Z") });
+    // All files must use the workflow even when search hides other types.
+    await page.goto(base + "/all/search/Ticket/view/kanban");
+    const workflow = ["Backlog", "Ready", "In Progress", "Verification", "Done", "Deferred"];
+    assert.deepEqual(await page.locator(".lane h3 span").allTextContents(), workflow);
+    await page.getByRole("link", {name: "By status", exact: true}).click();
+    assert.equal(page.url(), base + "/all/search/Ticket/view/status");
+    const stages = ["draft", "pending", "deferred", "done"];
+    assert.deepEqual(await page.locator(".lane h3 span").allTextContents(), stages);
+    await page.locator(".lane-cards").first().focus();
+    for (const stage of stages.slice(1)) {
+      await page.keyboard.press("ArrowRight");
+      assert.equal(await page.locator(".lane:focus-within h3 span").innerText(), stage);
+    }
     await page.goto(base + "/catalog/ticket");
     const views = page.getByRole("navigation", { name: "View" });
     await views.getByText("Kanban").click();
     assert.equal(page.url(), base + "/catalog/ticket/view/kanban");
-    assert.deepEqual(await page.locator(".lane h3 span").allTextContents(), ["draft", "pending", "deferred", "done"]);
+    const grouping = page.locator(".grouping [aria-current]");
+    assert.equal(await grouping.innerText(), "Workflow");
+    assert.deepEqual(await page.locator(".lane h3 span").allTextContents(), workflow);
+    await page.getByRole("link", { name: "By status", exact: true }).click();
+    await page.reload();
+    assert.equal(await grouping.innerText(), "By status");
+    assert.deepEqual(await page.locator(".lane h3 span").allTextContents(), stages);
+    await page.goBack();
+    assert.equal(await grouping.innerText(), "Workflow");
     assert.equal(await page.locator(".board .plan-card").count(), 4);
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     const pending = page.locator(".plan-card").filter({ hasText: "Ticket pending" });
@@ -82,6 +103,7 @@ module.exports = async function checkPlanning({ browser, root, base, client }) {
     await ready();
     assert.equal(page.url(), base + "/docs/WAV-02/planned/today/view/kanban");
     assert.equal(await cards.count(), west ? 2 : 0);
+    assert.deepEqual(await page.locator(".lane h3 b").allTextContents(), west ? ["0", "1", "0", "0", "1"] : []);
     await views.getByText("List").click();
     await ready();
     assert.equal(page.url(), base + "/docs/WAV-02/planned/today");
