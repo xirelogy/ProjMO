@@ -9,7 +9,7 @@ const ProjectSchema = 7
 const SQLiteSchema = 2
 
 // Set by the release build. Ordinary go builds stay identifiable as development builds.
-var Version = "0.1.8-dev"
+var Version = "0.1.9-dev"
 
 var commit = "unknown"
 
