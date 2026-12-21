@@ -227,7 +227,7 @@ func TestNumberedListOrder(t *testing.T) {
 	if len(results) != 1 || results[0]["path"] != file(80) {
 		t.Error("the browser default should not affect agent search")
 	}
-	for _, bad := range []string{list + "/sort/unknown", "/all/sort/path", "/containers/inbox/sort/id-asc"} {
+	for _, bad := range []string{list + "/sort/unknown", "/all/sort/unknown", "/containers/inbox/sort/id-asc"} {
 		get(bad, "", 404)
 	}
 	testutil.Require(t, os.Rename(root+"/"+file(104), root+"/risks/z.md"))

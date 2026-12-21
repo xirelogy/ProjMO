@@ -46,25 +46,42 @@ func TestPlanningViews(t *testing.T) {
 		return w.Body.String()
 	}
 	for uri, count := range map[string]int{
-		"/catalog/job/view/kanban":                            114,
-		"/catalog/job/view/kanban/folders/team":               111,
-		"/catalog/job/category/open/view/kanban/folders/team": 110,
-		"/catalog/job/status/fixed/view/kanban":               1,
-		"/catalog/job/planned/today/view/kanban":              112,
-		"/all/planned/today/view/kanban":                      112,
-		"/catalog/job/search/Work/view/kanban":                112,
+		"/catalog/job/view/kanban":                                    113,
+		"/catalog/job/category/all/view/kanban":                       114,
+		"/catalog/job/category/tracked/view/kanban":                   113,
+		"/catalog/job/category/tracked/search/No%20label/view/kanban": 1,
+		"/catalog/job/view/kanban/folders/team":                       111,
+		"/catalog/job/category/open/view/kanban/folders/team":         110,
+		"/catalog/job/status/fixed/view/kanban":                       1,
+		"/catalog/job/planned/today/view/kanban":                      112,
+		"/all/planned/today/view/kanban":                              112,
+		"/catalog/job/search/Work/view/kanban":                        112,
 	} {
 		if got := strings.Count(get(uri), `class="plan-card"`); got != count {
 			t.Fatalf("%s: %d vs %d", uri, got, count)
 		}
 	}
 	page := get("/catalog/job/view/kanban")
-	for _, s := range []string{"No status", "custom", "<span>waiting</span><b>0", `href="/catalog/job/planned/today/view/kanban"`} {
+	if strings.Contains(page, ">No status<") || strings.Contains(page, ">No label<") {
+		t.Fatal("implicit Kanban must filter untracked cards")
+	}
+	for _, s := range []string{"Tracked <b>113", "All <b>114", "custom", "<span>waiting</span><b>0", `href="/catalog/job/planned/today/view/kanban"`} {
 		if !strings.Contains(page, s) {
 			t.Fatal(s)
 		}
 	}
+	page = get("/catalog/job/category/all/view/kanban")
+	if !strings.Contains(page, ">No status<") || !strings.Contains(page, `href="/catalog/job/category/all"`) {
+		t.Fatal("explicit All must survive a view change")
+	}
+	page = get("/catalog/job/category/tracked/view/flat")
+	if !strings.Contains(page, "/category/tracked/view/flat/page/2") || strings.Contains(page, ">No label<") {
+		t.Fatal("tracked filter must precede pagination")
+	}
 	page = get("/all/planned/today")
+	if strings.Contains(page, "Tracked <b>") {
+		t.Fatal("uniform view should hide Tracked")
+	}
 	if strings.Count(page, `class="row item"`) != 25 || strings.Contains(page, `class="plan-card"`) {
 		t.Fatal("expected the regular first page of List")
 	}
@@ -93,5 +110,73 @@ func TestPlanningViews(t *testing.T) {
 	rows := testutil.Call(t, e, e.Search, engine.SearchArgs{PlannedDate: "2028-02-29", StatusCategory: "closed"})["results"].([]map[string]any)
 	if len(rows) != 1 || rows[0]["planned_date"] != "2028-02-29" {
 		t.Fatal(rows)
+	}
+}
+
+func TestTrackedWithoutStatusGroups(t *testing.T) {
+	root := testutil.Fixture(t)
+	e := testutil.Engine(t, root)
+	cfg := catalog.Initial()
+	cfg.Types["memo"] = catalog.Definition{Root: "memos/"}
+	testutil.Require(t, e.SaveConfig(cfg))
+	for i, status := range []string{"status: unmapped", "status: ''", ""} {
+		testutil.Put(t, root, fmt.Sprintf("memos/%d.md", i), "---\ntype: memo\n"+status+"\n---\n# Memo")
+	}
+	h := New(e).Handler("localhost")
+	for _, tc := range []struct {
+		path  string
+		count int
+	}{
+		{"/catalog/memo/view/kanban", 1},
+		{"/catalog/memo/category/all/view/kanban", 3},
+		{"/catalog/memo/category/tracked", 1},
+		{"/catalog/memo", 3},
+	} {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest("GET", "http://localhost"+tc.path, nil))
+		body := w.Body.String()
+		if w.Code != 200 || !strings.Contains(body, "Tracked <b>1") || strings.Contains(body, "Open <b>") || strings.Count(body, `class="row item"`)+strings.Count(body, `class="plan-card"`) != tc.count {
+			t.Errorf("unexpected mixed collection at %s", tc.path)
+		}
+	}
+	if _, err := e.Search(engine.SearchArgs{StatusCategory: "tracked"}); err == nil {
+		t.Error("reader filter leaked to agent search")
+	}
+}
+
+func TestMixedBoardOrder(t *testing.T) {
+	root := testutil.Fixture(t)
+	e := testutil.Engine(t, root)
+	cfg := catalog.Initial()
+	for _, key := range []string{"act", "risk"} {
+		cfg.Types[key] = catalog.Definition{Root: key + "/", ID: &catalog.Number{Prefix: strings.ToUpper(key), Digits: 2}}
+	}
+	testutil.Require(t, e.SaveConfig(cfg))
+	for path, id := range map[string]string{"act/a": "ACT-9", "act/b": "ACT-100", "risk/b": "RISK-20", "risk/a": "RISK-19", "act/c": "BAD-01", "act/d": "ACT-1x"} {
+		kind, _, _ := strings.Cut(path, "/")
+		testutil.Put(t, root, path+".md", "---\ntype: "+kind+"\nid: "+id+"\nstatus: review\nplanned_date: 2027-03-10\n---\n# "+path)
+	}
+	h := New(e).Handler("localhost")
+	for _, tc := range []struct {
+		route string
+		ids   []string
+	}{
+		{"/all/view/kanban", []string{"ACT-100", "ACT-9", "RISK-20", "RISK-19", "BAD-01", "ACT-1x"}},
+		{"/all/planned/today/view/kanban", []string{"ACT-100", "ACT-9", "RISK-20", "RISK-19", "BAD-01", "ACT-1x"}},
+		{"/all/sort/path/view/kanban", []string{"ACT-9", "ACT-100", "BAD-01", "ACT-1x", "RISK-19", "RISK-20"}},
+		{"/all/sort/id-asc/view/kanban", []string{"ACT-9", "ACT-100", "RISK-19", "RISK-20", "BAD-01", "ACT-1x"}},
+	} {
+		w := httptest.NewRecorder()
+		req := httptest.NewRequest("GET", "http://localhost"+tc.route, nil)
+		req.Header.Set("X-ProjMO-Day", "2027-03-10")
+		h.ServeHTTP(w, req)
+		body := w.Body.String()
+		for _, id := range tc.ids {
+			var found bool
+			_, body, found = strings.Cut(body, "<b>"+id+"</b>")
+			if !found {
+				t.Fatalf("%s: missing or out of order %s, status %d", tc.route, id, w.Code)
+			}
+		}
 	}
 }

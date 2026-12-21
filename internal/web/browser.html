@@ -192,9 +192,20 @@ form input[type=search]{flex-basis:100%}form select{flex:1 1 auto}.count{gap:10p
 .views a:hover{background:var(--wash)}
 .views a[aria-current]{background:var(--paper);color:var(--accent);box-shadow:0 1px 4px #142e3120}
 .home-views{display:flex;gap:18px;align-items:center;margin:0 0 24px;font-weight:600}
+/* Standalone boards share the viewport with the actual (possibly wrapped)
+   controls. Boards embedded in batch documents keep their own height cap. */
+.kanban,.kanban>[data-day]{display:flex;flex-direction:column}
+.kanban{height:calc(100dvh - var(--header-height));padding-block:clamp(8px,2dvh,24px) 8px}
+.kanban>[data-day]{flex:1;min-height:0}
+.kanban>nav,.kanban :is(.headline,.view-tools,form[role="search"]){margin-bottom:clamp(8px,1.4dvh,16px)}
+/* Allow page scrolling on very short screens so cards remain reachable. */
+.kanban .board{min-height:184px;grid-template-rows:minmax(0,1fr);padding-bottom:4px}
+.kanban .lane{max-height:100%}
 .board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(min(248px,88%),1fr);overflow-x:auto;gap:16px;align-items:start;padding-bottom:14px;scroll-snap-type:x proximity}
-.lane{background:var(--track);border-radius:12px;min-width:0;padding:12px;scroll-snap-align:start;min-height:150px}
-.lane h3{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px;margin:0 2px 12px;color:var(--prose)}
+.lane{scroll-margin-top:2px;background:var(--track);border-radius:12px;min-width:0;padding:12px;scroll-snap-align:start;display:flex;flex-direction:column;max-height:max(180px,calc(100dvh - var(--header-height) - 38px))}
+.lane-cards{overflow-y:auto;min-height:0;scroll-padding-block:4px}
+.lane-cards:focus-visible{outline-offset:-3px}
+.lane h3{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px;margin:0 2px 12px;color:var(--prose)}
 .lane h3 b{background:var(--paper);font-size:12px;min-width:24px;text-align:center;padding:4px 7px;border-radius:12px}
 .plan-card{display:grid;gap:7px;border:1px solid var(--line);border-radius:9px;background:var(--paper);padding:14px;color:var(--ink);font-size:14px;line-height:1.45;text-decoration:none;box-shadow:0 1px 2px #142e3107}
 a.plan-card:hover,a.plan-card:focus-visible{border-color:var(--accent);text-decoration:none}
@@ -332,7 +343,7 @@ header>:focus-visible{outline-color:#81f5cf}
 </div>
 </div>
 </div></header>
-<main>
+<main{{if and .Plans.View (not .Selected.Path)}} class="kanban"{{end}}>
 {{if .Preview}}
 <nav aria-label="Breadcrumb"><a href="/" data-ui>Catalog</a><span>/</span>{{if or .Preview.Item.ID .Preview.Message}}<a href="/previews" data-ui>Previews</a>{{else}}<span data-ui>Previews</span>{{end}}</nav>
 {{if .Preview.Message}}
@@ -388,18 +399,18 @@ header>:focus-visible{outline-color:#81f5cf}
 {{if and .Query (not .CanSortPriority)}}
 {{if .Sort}}<input type="hidden" name="sort" value="{{.Sort}}">{{end}}
 <small data-ui>Sorted by relevance</small>
-{{else if or .Sort .CanSortPriority}}
+{{else if or .CanSortID .CanSortPriority}}
 <select name="sort" aria-label="Sort order">
 {{if .Query}}<option value="{{if ne .Sort "priority"}}{{.Sort}}{{end}}" data-ui>Relevance</option>
-{{else if not .Type}}<option value="" data-ui>Path ascending</option>
+{{else if not .CanSortID}}<option value="" data-ui>Path ascending</option>
 {{else}}
 <option value="id-desc" {{if eq .Sort "id-desc"}}selected{{end}} data-ui>ID descending</option>
 <option value="id-asc" {{if eq .Sort "id-asc"}}selected{{end}} data-ui>ID ascending</option>
-<option value="path" {{if eq .Sort "path"}}selected{{end}} data-ui>Path ascending</option>{{end}}
+<option value="{{if or .Type .Plans.View .Sort}}path{{end}}" {{if or (not .Sort) (eq .Sort "path")}}selected{{end}} data-ui>Path ascending</option>{{end}}
 {{if .CanSortPriority}}<option value="priority" {{if eq .Sort "priority"}}selected{{end}} data-ui>Priority · 1 first</option>{{end}}
 </select>
 {{end}}
-<button data-ui>{{if and (or .Sort .CanSortPriority) (not .Query)}}Apply{{else}}Search{{end}}</button>
+<button data-ui>{{if and (or .CanSortID .CanSortPriority) (not .Query)}}Apply{{else}}Search{{end}}</button>
 {{if or .Query .Status .Category .Day}}<a href="{{.ClearURL}}" data-ui>Clear filters</a>{{end}}
 </form>
 {{if .Plans.View}}
@@ -519,9 +530,11 @@ header>:focus-visible{outline-color:#81f5cf}
 {{if and .Day (not .Items)}}<p class="empty" data-ui>{{template "no-plans"}}</p>
 {{else if .Plans.Columns}}
 <div class="board" role="region" aria-label="Kanban" tabindex="0">
-{{range .Plans.Columns}}<section class="lane">
-<h3><span{{if .NoStatus}} data-ui{{end}}>{{.Label}}</span><b>{{len .Cards}}</b></h3>
+{{range $i,$column := .Plans.Columns}}<section class="lane">
+<h3 id="lane-{{$i}}"><span{{if .NoStatus}} data-ui{{end}}>{{.Label}}</span><b>{{len .Cards}}</b></h3>
+<div class="lane-cards" role="group" aria-labelledby="lane-{{$i}}" tabindex="0" aria-keyshortcuts="ArrowLeft ArrowRight">
 {{range .Cards}}{{template "plan-card" .}}{{else}}<small data-ui>No matching records</small>{{end}}
+</div>
 </section>{{end}}
 </div>
 {{else}}<p class="empty" data-ui>No matching records.</p>{{end}}

@@ -145,7 +145,7 @@ func (e *Reader) listQuery(u *url.URL) (url.Values, error) {
 			return nil, errNotFound
 		}
 	}
-	if category := q.Get("status_category"); category != "" && (!catalog.ValidStatusCategory(category) || !e.hasCategories(q)) {
+	if category := q.Get("status_category"); category != "" && category != "all" && category != "tracked" && (!catalog.ValidStatusCategory(category) || !e.hasCategories(q)) {
 		return nil, errNotFound
 	}
 	if q.Get("view") == "today" { // Bookmarks from the original daily card view.
@@ -176,18 +176,32 @@ func (e *Reader) listQuery(u *url.URL) (url.Values, error) {
 			return nil, errNotFound
 		}
 	} else if order != "" {
-		if e.Config.Types[q.Get("type")].ID == nil {
+		if !e.canSortID(q) {
 			return nil, errNotFound
 		}
 		switch order {
 		case "id-desc":
-			q.Del("sort") // The bare catalog path is the canonical default.
+			if q.Get("type") != "" {
+				q.Del("sort")
+			}
 		case "id-asc", "path":
 		default:
 			return nil, errNotFound
 		}
 	}
 	return q, nil
+}
+
+func (e *Reader) canSortID(q url.Values) bool {
+	if q.Get("type") != "" || q.Get("container") != "" {
+		return e.listDefinition(q).ID != nil
+	}
+	for _, def := range e.Config.Types {
+		if def.ID != nil {
+			return true
+		}
+	}
+	return false
 }
 
 func (e *Reader) listDefinition(q url.Values) catalog.Definition {
@@ -262,16 +276,33 @@ func (e *Reader) hasCategories(q url.Values) bool {
 	return false
 }
 
-func categoryLinks(q url.Values, counts engine.CategoryCounts) []categoryLink {
-	links := []categoryLink{}
+// Keep a missing category out of links so a change of view can use its own
+// default. An explicit All must survive the same transition and a refresh.
+func categoryLinks(q url.Values, counts engine.CategoryCounts, grouped bool) []categoryLink {
+	if !grouped && !counts.Mixed() {
+		return nil
+	}
+	current := q.Get("status_category")
+	if current == "" && q.Get("view") == "kanban" && counts.Mixed() {
+		current = "tracked"
+	}
+	if current == "" || current == "tracked" && !counts.Mixed() {
+		current = "all"
+	}
+	var links []categoryLink
 	target := maps.Clone(q)
 	target.Del("offset")
-	for _, item := range []struct {
-		key, label string
-		count      int
-	}{{"open", "Open", counts.Open}, {"closed", "Closed", counts.Closed}, {"", "All", counts.All}} {
-		target.Set("status_category", item.key)
-		links = append(links, categoryLink{Label: item.label, URL: listPath(target), Count: item.count, Current: q.Get("status_category") == item.key})
+	add := func(key, label string, count int) {
+		target.Set("status_category", key)
+		links = append(links, categoryLink{Label: label, URL: listPath(target), Count: count, Current: current == key})
 	}
+	if grouped {
+		add("open", "Open", counts.Open)
+		add("closed", "Closed", counts.Closed)
+	}
+	if counts.Mixed() {
+		add("tracked", "Tracked", counts.Tracked)
+	}
+	add("all", "All", counts.All)
 	return links
 }

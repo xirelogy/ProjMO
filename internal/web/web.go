@@ -374,7 +374,7 @@ func (e *Reader) activity(path string) localActivity {
 type webPage struct {
 	Activity                                                                  localActivity
 	Priority                                                                  int64
-	CanSortPriority                                                           bool
+	CanSortPriority, CanSortID                                                bool
 	Workload                                                                  *planning.WorkloadSummary
 	HoursPerDay                                                               float64
 	Day                                                                       string
@@ -539,8 +539,9 @@ func (e *Reader) fillPage(v *webPage, q url.Values) error {
 	v.Plans = listPlans(q)
 	v.Permalink = v.ListURL
 	v.CanSortPriority = e.Config.CanSortPriority(v.Type, v.Container)
+	v.CanSortID = e.canSortID(q)
 	v.Sort = q.Get("sort")
-	if v.Sort == "" && e.Config.Types[v.Type].ID != nil {
+	if v.Sort == "" && v.CanSortID && (v.Type != "" || v.Plans.View == "kanban") {
 		v.Sort = "id-desc"
 	}
 	clear := maps.Clone(q)
@@ -551,22 +552,31 @@ func (e *Reader) fillPage(v *webPage, q url.Values) error {
 	clear.Del("status_category")
 	clear.Del("planned")
 	v.ClearURL = listPath(clear)
-	var totals *engine.CategoryCounts
-	if e.hasCategories(q) {
-		totals = &engine.CategoryCounts{}
-	}
+	var totals engine.CategoryCounts
 	const size = listSize
 	offset, _ := strconv.Atoi(q.Get("offset"))
 	offset = max(0, min(offset, v.Count))
 	a := engine.SearchArgs{StatusCategory: v.Category, Query: v.Query, Type: v.Type, Container: v.Container, Status: v.Status, Limit: size + 1, Offset: offset, WholeScope: v.Plans.View != ""}
 	a.PlannedDate = v.Day
-	rows, err := e.SearchIn(a, v.Sort, folder, totals)
+	switch v.Category {
+	case "tracked", "all":
+		a.StatusCategory = ""
+		a.TrackedOnly = v.Category == "tracked"
+	}
+	rows, err := e.SearchIn(a, v.Sort, folder, &totals)
+	// A previously mixed scope can become entirely untracked after a
+	// search or folder change. There is then no Tracked tab to clear.
+	if err == nil && a.TrackedOnly && totals.All > 0 && totals.Tracked == 0 {
+		a.TrackedOnly = false
+		rows, err = e.SearchIn(a, v.Sort, folder, nil)
+	}
 	if err != nil {
 		return err
 	}
-	if totals != nil {
-		v.Categories = categoryLinks(q, *totals)
-	}
+	v.Categories = categoryLinks(q, totals, e.hasCategories(q))
+	// A board already contains all matching descendants. Apply its default
+	// only after counting them so a board without statuses still works.
+	defaultTracked := a.WholeScope && v.Category == "" && totals.Mixed()
 	if offset > 0 {
 		q.Set("offset", strconv.Itoa(max(0, offset-size)))
 		v.Previous = listPath(q)
@@ -592,6 +602,9 @@ func (e *Reader) fillPage(v *webPage, q url.Values) error {
 		p := row["path"].(string)
 		d := e.Document(p)
 		if a.WholeScope {
+			if defaultTracked && d.Status == "" {
+				continue
+			}
 			e.addPlanningItem(v, d, e.State(p))
 			continue
 		}

@@ -75,3 +75,63 @@
   document.addEventListener("reader-language", summary);
   document.addEventListener("reader-theme", summary);
 })();
+
+// Use delegation so a refreshed Planned today board has the same controls.
+// Moving sideways keeps each lane's scroll position and takes a single key,
+// irrespective of the number of cards in the current lane.
+document.addEventListener("keydown", (event) => {
+  if (event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey)
+    return;
+  const cards = event.target.closest(".lane-cards");
+  if (!cards) return;
+  const lane = cards.closest(".lane");
+  let next;
+  switch (event.key) {
+    case "ArrowLeft":
+      next = lane.previousElementSibling?.querySelector(".lane-cards");
+      break;
+    case "ArrowRight":
+      next = lane.nextElementSibling?.querySelector(".lane-cards");
+      break;
+    case "Home":
+    case "End":
+    case "ArrowUp":
+    case "ArrowDown": {
+      const links = [...cards.querySelectorAll("a.plan-card")];
+      if (event.key === "Home") next = links[0];
+      else if (event.key === "End") next = links.at(-1);
+      else if (event.target === cards) {
+        next = links.find(
+          (link) => link.getBoundingClientRect().bottom > cards.getBoundingClientRect().top,
+        );
+      } else {
+        next = links[links.indexOf(event.target) + (event.key === "ArrowDown" ? 1 : -1)];
+      }
+      break;
+    }
+    default:
+      return;
+  }
+  if (!next) return;
+  event.preventDefault();
+  next.focus({ preventScroll: true });
+  revealCard(next);
+});
+
+function revealCard(target) {
+  target.scrollIntoView({ block: "nearest", inline: "nearest" });
+  const lane = target.closest(".lane");
+  lane.scrollIntoView({ block: "nearest", inline: "nearest" });
+  const top = document.querySelector("header").getBoundingClientRect().bottom + 8;
+  const delta = lane.getBoundingClientRect().top - top;
+  if (delta < 0) window.scrollBy(0, delta);
+}
+
+// Tab can move focus without our arrow-key handler. Wait for the browser's
+// scroll and avoid moving a link between pointer-down and click.
+document.addEventListener("focusin", ({ target }) => {
+  if (!target.closest(".lane") || !target.matches(":focus-visible")) return;
+  requestAnimationFrame(() => {
+    if (document.activeElement === target) revealCard(target);
+  });
+});

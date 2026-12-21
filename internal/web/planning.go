@@ -1,6 +1,7 @@
 package web
 
 import (
+	"cmp"
 	"maps"
 	"net/url"
 	"path"
@@ -80,6 +81,12 @@ func (e *Reader) memberPlans(v *webPage, view string) {
 				e.addPlanningItem(v, e.Accepted[m.Path], m.State)
 			}
 		}
+		// Sort only the board projection. Keep the authored membership intact.
+		slices.SortFunc(v.Items, func(a, b webItem) int {
+			x := e.Sequence(e.Accepted[a.Path])
+			y := e.Sequence(e.Accepted[b.Path])
+			return cmp.Or(x.Compare(y, true), strings.Compare(a.Path, b.Path))
+		})
 		e.kanban(v)
 	}
 }
@@ -121,7 +128,7 @@ func (e *Reader) kanban(v *webPage) {
 		for _, label := range e.Config.Types[v.Type].Statuses.Labels() {
 			if label != "" && !seen[label] {
 				seen[label] = true
-				add(label, v.Status == "" && v.Category == "")
+				add(label, v.Status == "" && v.Category != "open" && v.Category != "closed")
 			}
 		}
 	}

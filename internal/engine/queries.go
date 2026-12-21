@@ -25,6 +25,7 @@ func relativePath(from, to string) (string, error) {
 type SearchArgs struct {
 	// Internal web projections span the full result set, including subfolders.
 	WholeScope     bool   `json:"-"`
+	TrackedOnly    bool   `json:"-"`
 	Sort           string `json:"sort,omitempty" jsonschema:"priority orders tasks and batches by numeric priority, 1 first, unset last"`
 	PlannedDate    string `json:"planned_date,omitempty" jsonschema:"Exact planned work day on a task or batch (YYYY-MM-DD). Independent of batch targets."`
 	StatusCategory string `json:"status_category,omitempty" jsonschema:"open or closed, across mapped workflows. Independent of exact status and index state."`
@@ -55,19 +56,40 @@ func (e *Engine) Search(a SearchArgs) (map[string]any, error) {
 	return map[string]any{"results": rows}, nil
 }
 
-// Compare decimal suffixes without assuming a fixed width or machine integer limit.
-// An empty key marks an absent or invalid number.
-func sequenceKey(id, prefix string) string {
-	digits, ok := strings.CutPrefix(id, prefix+"-")
+// Sequence is a configured numbering series and its normalized decimal suffix.
+// The zero value represents an unnumbered record.
+type Sequence struct{ prefix, digits string }
+
+func (e *Engine) Sequence(d document.Doc) Sequence {
+	n := e.Config.Types[d.Type].ID
+	if n == nil {
+		return Sequence{}
+	}
+	digits, ok := strings.CutPrefix(d.ID, n.Prefix+"-")
 	if !ok || digits == "" {
-		return ""
+		return Sequence{}
 	}
 	for _, c := range digits {
 		if c < '0' || c > '9' {
-			return ""
+			return Sequence{}
 		}
 	}
-	return cmp.Or(strings.TrimLeft(digits, "0"), "0")
+	return Sequence{n.Prefix, cmp.Or(strings.TrimLeft(digits, "0"), "0")}
+}
+
+// Compare groups independent series by prefix, with missing numbers last.
+// Comparing decimal strings avoids a fixed width or machine integer limit.
+func (x Sequence) Compare(y Sequence, descending bool) int {
+	if x.digits == "" || y.digits == "" {
+		return cmp.Compare(len(y.digits), len(x.digits))
+	}
+	if x.prefix != y.prefix {
+		return strings.Compare(x.prefix, y.prefix)
+	}
+	if descending {
+		x, y = y, x
+	}
+	return cmp.Or(cmp.Compare(len(x.digits), len(y.digits)), strings.Compare(x.digits, y.digits))
 }
 
 func (e *Engine) searchPage(a SearchArgs, order string) ([]map[string]any, error) {
@@ -75,7 +97,9 @@ func (e *Engine) searchPage(a SearchArgs, order string) ([]map[string]any, error
 }
 
 // Counts include all matching descendants before category filtering and pagination.
-type CategoryCounts struct{ Open, Closed, All int }
+type CategoryCounts struct{ Open, Closed, Tracked, All int }
+
+func (c CategoryCounts) Mixed() bool { return c.Tracked > 0 && c.Tracked < c.All }
 
 func (e *Engine) SearchIn(a SearchArgs, order, folder string, counts *CategoryCounts) ([]map[string]any, error) {
 	if a.PlannedDate != "" {
@@ -88,9 +112,8 @@ func (e *Engine) SearchIn(a SearchArgs, order, folder string, counts *CategoryCo
 	}
 	dirs := map[string]int{}
 	q := strings.TrimSpace(a.Query)
-	number := e.Config.Types[a.Type].ID
 	byPriority := order == "priority"
-	byID := q == "" && number != nil && (order == "id-desc" || order == "id-asc")
+	byID := q == "" && (order == "id-desc" || order == "id-asc")
 	sql := "SELECT path, '' FROM files ORDER BY path"
 	var params []any
 	if q != "" {
@@ -103,8 +126,9 @@ func (e *Engine) SearchIn(a SearchArgs, order, folder string, counts *CategoryCo
 	}
 	defer rows.Close()
 	type hit struct {
-		path, excerpt, key string
-		priority           int64
+		path, excerpt string
+		key           Sequence
+		priority      int64
 	}
 	var hits []hit
 	limit := pageSize(a.Limit)
@@ -134,6 +158,9 @@ func (e *Engine) SearchIn(a SearchArgs, order, folder string, counts *CategoryCo
 		category := e.Config.StatusCategory(d)
 		if counts != nil {
 			counts.All++
+			if d.Status != "" {
+				counts.Tracked++
+			}
 			switch category {
 			case "open":
 				counts.Open++
@@ -141,7 +168,7 @@ func (e *Engine) SearchIn(a SearchArgs, order, folder string, counts *CategoryCo
 				counts.Closed++
 			}
 		}
-		if a.StatusCategory != "" && a.StatusCategory != category {
+		if (a.TrackedOnly && d.Status == "") || (a.StatusCategory != "" && a.StatusCategory != category) {
 			continue
 		}
 		if name, _, nested := strings.Cut(rel, "/"); nested && !a.WholeScope {
@@ -151,7 +178,7 @@ func (e *Engine) SearchIn(a SearchArgs, order, folder string, counts *CategoryCo
 		if byID || byPriority || folder != "" {
 			h := hit{path: p, excerpt: excerpt}
 			if byID {
-				h.key = sequenceKey(d.ID, number.Prefix)
+				h.key = e.Sequence(d)
 			}
 			if byPriority {
 				h.priority = e.Config.Priority(d)
@@ -184,13 +211,7 @@ func (e *Engine) SearchIn(a SearchArgs, order, folder string, counts *CategoryCo
 	} else if byID {
 		// The input is in path order. Keep that order for ties and invalid IDs.
 		slices.SortStableFunc(hits, func(x, y hit) int {
-			if x.key == "" || y.key == "" {
-				return cmp.Compare(len(y.key), len(x.key))
-			}
-			if order == "id-desc" {
-				x, y = y, x
-			}
-			return cmp.Or(cmp.Compare(len(x.key), len(y.key)), strings.Compare(x.key, y.key))
+			return x.key.Compare(y.key, order == "id-desc")
 		})
 	}
 	results := make([]map[string]any, 0, len(hits))

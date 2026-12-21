@@ -65,7 +65,9 @@ Select **Catalog** in the breadcrumb to choose another list. The **Status** badg
 
 Status badges also appear in document metadata. With JavaScript enabled, the reader styles labels in Markdown tables headed **Status**. The record sidebar shows the category separately when mapped.
 
-For [grouped types](catalog.md#status-categories), the catalog card shows the open count and file total. Use **Open**, **Closed** or **All** within a type or across **All files**. Counts apply to matching files in the current folder and its descendants before pagination. Text and exact status filters narrow all three counts. **All** includes unclassified files. Switching categories keeps the other filters and returns to the first page. **Clear filters** resets the category, exact status and search term.
+For [grouped types](catalog.md#status-categories), the catalog card shows the open count and file total. Use **Open** and **Closed** to filter by the project's status categories. Counts apply to matching files in the current folder and its descendants before pagination. Text and exact status filters narrow the counts. **All** includes files without a status. Switching categories keeps the other filters and returns to the first page. **Clear filters** resets the category, exact status and search term.
+
+When a collection mixes files with and without a status, **Tracked** keeps every nonempty status, including unmapped values. List starts on **All** and Kanban starts on **Tracked**, including in **All files**. An explicit choice follows you across view changes and refreshes. For example, open `/all/category/all/view/kanban` to include files without a status. **Tracked** disappears when the matching files all have a status or all lack one.
 
 A batch catalog shows **Target version** and **Target date** alongside **Document** and **Status**. Each target column appears when at least one batch in that catalog has a value. The columns stay in place when filtering or paging. Phones show labels beside the available targets. A target date is a calendar day and stays the same in every time zone. The actual completion date is separate.
 
@@ -73,7 +75,7 @@ The reader shows **Batch members** above change history for a [batch](catalog.md
 
 Numbered catalogs show the highest ID first. For example, RSK-100 comes before RSK-99 even with a two-digit numbering rule. The number indicates sequence only. To change the order, choose **ID descending**, **ID ascending** or **Path ascending** and select **Apply**. You can set a status at the same time. The list address preserves the selection across pages, Refresh and the document breadcrumb. In either ID order, records with missing or invalid IDs come last and ties use ascending relative path.
 
-Unnumbered catalogs, containers and **All files** use ascending relative path. Text searches put titles that equal or start with the search phrase first. Within each group, results sort by relevance, then by path. **Clear filters** restores the selected list order.
+In List, unnumbered catalogs, containers and **All files** default to ascending relative path. Text searches put titles that equal or start with the search phrase first. Within each group, results sort by relevance, then by path. **Clear filters** restores the selected list order.
 
 For recursive roots, choose **Browse folders** or **Flat list**. Nested unnumbered types and fallbacks start in folder view. Numbered types start flat. Folder counts reflect matching descendants. Use the breadcrumb to return to an ancestor or the originating list. Switching to a flat list searches the entire catalog with the current filters.
 
@@ -112,7 +114,11 @@ Choose **Planned today** on the catalog home page to open today's work in **List
 
 **List** keeps the usual document rows, badges, folder navigation, batch target columns and 25-row pages. Status counts reflect the whole filtered selection. Switching views preserves the date, search, sort and status filters. Use **Refresh** to rescan the files. Older bookmarks ending in `/view/today` redirect to the filtered List.
 
-**Kanban** puts each record in its exact status column. A single type follows the status order in its definition. Mixed catalogs share columns by label and retain each record's own badge. Other labels and records with no status remain visible. Select a card to open the record. On narrow screens, scroll sideways to see more columns.
+Kanban defaults to descending numeric IDs within each column, including **All files**, **Planned today** and batch boards. Each prefix has its own sequence. For example, ACT-12 comes before ACT-9, then RSK-100 follows the ACT group. Ties and unnumbered cards use ascending path order, with unnumbered cards last. Text search retains relevance ordering. The batch List preserves the order in the batch record.
+
+**Kanban** puts each record in its exact status column. A single type follows the status order in its definition. Mixed catalogs share columns by label and retain each record's own badge. Choose **All** in a mixed collection to include the **No status** column. Select a card to open the record.
+
+In a catalog, folder or **All files**, Kanban fits below the search and filter controls. If the controls leave too little room for cards, scroll the page to bring the board into view. Scroll a long column independently. Its heading and total stay above the cards. Scroll sideways to see more columns. With focus on a column or card, use Left and Right to move between columns and Up and Down to move between cards. Home and End reach the first and last cards.
 
 **Planned today** uses each task or batch’s [planned date](agent-workflow.md#schedule-a-task) and the browser's local calendar. The displayed day changes at local midnight. With JavaScript disabled, the reader labels and uses the server date. Completed tasks stay visible on their planned day unless filtered out. Scheduling a batch adds that batch to the day. Members need their own planned dates. Batch target dates and completion dates never schedule work.
 

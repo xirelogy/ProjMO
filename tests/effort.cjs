@@ -78,6 +78,10 @@ module.exports = async function checkEffort({ browser, root, base, client }) {
     assert.equal(await p.locator("aside .priority").innerText(), "P2");
     assert.deepEqual(await p.locator(".member .priority").allTextContents(), ["P10", "P2", "P1", "P10", "P1"]);
     assert.deepEqual(await p.locator(".demand-values b").allTextContents(), ["7h", "2h", "9h"]);
+    await p.goto(base + "/docs/"+batch+"/view/kanban");
+    assert.deepEqual(await p.locator(".members .plan-card .priority").allTextContents(),["P1","P2","P10"]);
+    await p.goto(base + "/docs/"+batch);
+    assert.deepEqual(await p.locator(".member .priority").allTextContents(), ["P10", "P2", "P1", "P10", "P1"]);
     const limit = p.getByRole("spinbutton", { name: "Available hours" });
     assert.equal(await limit.inputValue(), "8");
     assert.match(await p.locator(".demand output").innerText(), /1h left .*1h over .*provisional/);
