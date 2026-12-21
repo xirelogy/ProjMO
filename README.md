@@ -1,5 +1,7 @@
 # ProjMO
 
+**English** · [简体中文](README.zh-CN.md)
+
 ProjMO helps you and your coding agents manage a project in a folder of Markdown records and supporting files. Agents use a local MCP server to find documents, reserve record numbers and report edits. The browser lets you read records, follow links and review why a file changed.
 
 ## Get started
