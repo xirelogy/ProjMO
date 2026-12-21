@@ -53,6 +53,15 @@ var localTimeJS string
 //go:embed theme.js
 var themeJS string
 
+//go:embed reader.js
+var readerJS string
+
+//go:embed language.js
+var languageJS string
+
+//go:embed messages.json
+var readerMessages string
+
 var browser = htmltmpl.Must(htmltmpl.New("browser").Funcs(htmltmpl.FuncMap{
 	"minuteHours": planning.Hours,
 	"hours":       planning.Interval.Hours,
@@ -128,6 +137,16 @@ func (e *Reader) Handler(host string) http.Handler {
 		if r.URL.Path == "/local-time.js" {
 			w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 			io.WriteString(w, localTimeJS)
+			return
+		}
+		if r.URL.Path == "/reader.js" {
+			w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+			io.WriteString(w, readerJS)
+			return
+		}
+		if r.URL.Path == "/language.js" {
+			w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+			io.WriteString(w, "const readerMessages = "+readerMessages+";\n"+languageJS)
 			return
 		}
 		if r.URL.Path == "/theme.js" {

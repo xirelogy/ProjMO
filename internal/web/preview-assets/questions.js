@@ -14,8 +14,8 @@ function startQuestions(current, enhance, expires) {
 
   function unavailable() {
     stopped = true;
-    document.title = "Previews · ProjMO";
-    current.textContent = "This preview expired, was removed or the link is invalid.";
+    readerUI.write(document.querySelector("title"), "Previews · ProjMO");
+    readerUI.write(current, "This preview expired, was removed or the link is invalid.");
     current.setAttribute("role", "status");
   }
 
@@ -26,18 +26,20 @@ function startQuestions(current, enhance, expires) {
     link.href = location.href;
     link.target = "_blank";
     link.rel = "noopener";
-    link.textContent = "Review the latest version in another tab";
+    readerUI.write(link, "Review the latest version in another tab");
     alert.replaceChildren(
       "This preview changed. Your edits are still here. ",
       link,
       " and copy over any edits you want to keep.",
     );
+    alert.dataset.ui = "";
+    readerUI.render(current);
     current.querySelector(".share").disabled = true;
   }
 
   function edited() {
     dirty = true;
-    current.querySelector(".share-bar small").textContent = "Unsaved changes in this tab";
+    readerUI.write(current.querySelector(".share-bar small"), "Unsaved changes in this tab");
     current.querySelector(".share").disabled = sharing || conflict;
   }
 
@@ -63,7 +65,7 @@ function startQuestions(current, enhance, expires) {
     const button = current.querySelector(".share");
     const alert = current.querySelector("[role=alert]");
     const body = JSON.stringify(collect());
-    alert.textContent = "";
+    readerUI.write(alert, "");
     sharing = button.disabled = true;
     try {
       const response = await fetch(endpoint, {
@@ -75,7 +77,7 @@ function startQuestions(current, enhance, expires) {
       if (response.status === 410) return unavailable();
       if (response.status === 409) return warnChanged();
       if (response.status === 400) {
-        alert.textContent = "Check the answers and keep feedback under 256 KiB in total.";
+        readerUI.write(alert, "Check the answers and keep feedback under 256 KiB in total.");
         return;
       }
       if (!response.ok) throw Error();
@@ -83,13 +85,20 @@ function startQuestions(current, enhance, expires) {
       dirty = JSON.stringify(collect()) !== body;
       current.dataset.answerRevision = result.answer_revision;
       tag = response.headers.get("ETag");
-      current.querySelector("strong[data-count]").textContent =
-        result.answered + " of " + result.total + " saved";
+      readerUI.write(
+        current.querySelector("strong[data-count]"),
+        result.answered + " of " + result.total + " saved",
+      );
       if (!dirty)
-        current.querySelector(".share-bar small").textContent =
-          "Saved. Ask the agent to check your answers.";
+        readerUI.write(
+          current.querySelector(".share-bar small"),
+          "Saved. Ask the agent to check your answers.",
+        );
     } catch {
-      alert.textContent = "Could not confirm that your answers were saved. Check the reader and try again.";
+      readerUI.write(
+        alert,
+        "Could not confirm that your answers were saved. Check the reader and try again.",
+      );
     } finally {
       sharing = false;
       button.disabled = !dirty || conflict;
@@ -158,9 +167,10 @@ function startQuestions(current, enhance, expires) {
       if (response.status === 304) {
         if (current.dataset.offline) {
           delete current.dataset.offline;
-          current.querySelector(".share-bar small").textContent = dirty
-            ? "Unsaved changes in this tab"
-            : "Ask the agent to check after saving.";
+          readerUI.write(
+            current.querySelector(".share-bar small"),
+            dirty ? "Unsaved changes in this tab" : "Ask the agent to check after saving.",
+          );
         }
         return;
       }
@@ -173,11 +183,13 @@ function startQuestions(current, enhance, expires) {
       show(page.querySelector(".preview"));
     } catch {
       if (!tag) {
-        current.textContent = "Unable to load questions. Check the reader and the full link.";
+        readerUI.write(current, "Unable to load questions. Check the reader and the full link.");
       } else if (!conflict && !sharing) {
         current.dataset.offline = "yes";
-        current.querySelector(".share-bar small").textContent =
-          "Reader unreachable. Replies cannot be confirmed.";
+        readerUI.write(
+          current.querySelector(".share-bar small"),
+          "Reader unreachable. Replies cannot be confirmed.",
+        );
       }
     } finally {
       if (!stopped) {

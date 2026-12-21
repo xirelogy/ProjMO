@@ -9,6 +9,7 @@ Examples using `bin/projmo` assume a shell in the source directory. From another
 | Install, pin or switch a local release on Linux | [Local installation](install.md) |
 | Build for Apple silicon or Intel | [Build on macOS](install.md#build-on-macos) · [Cross-compile for macOS](install.md#cross-compile-for-macos) |
 | Build ProjMO, inspect a folder or browse documents | [CLI and local browser](running.md) |
+| Choose English, 简体中文 or 繁體中文 | [Reader language](running.md#choose-a-reader-language) |
 | Connect one project to an agent | [Claude Code](connect.md#claude-code-in-one-project) · [Codex](connect.md#codex-in-one-project) · [Other MCP clients](connect.md#other-stdio-clients) |
 | Check the connection or fix a setup problem | [MCP verification and troubleshooting](connect.md#verify-the-connection) |
 | Bring existing documents and supporting files into a managed PMO | [Guided import](first-migration.md) |

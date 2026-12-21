@@ -3,10 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{if .Preview}}{{if .Preview.Item.ID}}{{.Preview.Item.Title}}{{else}}Previews{{end}} · {{else if .Selected.Title}}{{.Selected.Title}} · {{else if .Selected.Path}}{{basename .Selected.Path}} · {{end}}{{displayName}}</title>
+<script src="/reader.js" defer></script>
+<title{{if and .Preview (not .Preview.Item.ID)}} data-ui{{end}}>{{if .Preview}}{{if .Preview.Item.ID}}{{.Preview.Item.Title}}{{else}}Previews{{end}} · {{else if .Selected.Title}}{{.Selected.Title}} · {{else if .Selected.Path}}{{basename .Selected.Path}} · {{end}}{{displayName}}</title>
 {{if or .Selected.Path .Preview .Day .Activity.Entries}}<script src="/local-time.js" defer></script>{{end}}
 {{if and .Preview .Preview.Item.ID}}<script src="/previews/static/highlight.js" defer></script>{{if .Preview.Interactive}}<script src="/previews/static/questions.js" defer></script>{{end}}<script src="/previews/static/preview.js" defer></script>{{end}}
 <script src="/theme.js"></script>
+<script src="/language.js"></script>
 <style>
 :root{
   color-scheme:light dark;
@@ -42,14 +44,24 @@ a{color:var(--accent);text-underline-offset:3px}a:hover{text-decoration:underlin
 html{--header-height:54px;scroll-padding-top:calc(var(--header-height) + 10px)}
 header{display:flex;align-items:center;gap:18px;padding:0 28px;background:#142e31;color:#fff;height:var(--header-height);position:sticky;top:0;z-index:3}
 header a{color:white;display:flex;align-items:center;gap:10px;font-size:20px;letter-spacing:-.6px;font-weight:700;text-decoration:none}
-header span{border-left:1px solid #547171;padding-left:18px;color:#cae1df;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-header small{margin-left:auto;color:#c9ddd9;white-space:nowrap}
+header>span{border-left:1px solid #547171;padding-left:18px;color:#cae1df;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 header a.previews{margin-left:auto;font:600 14px system-ui;letter-spacing:0;color:#e6f5f3}
-header a.previews+small{margin-left:0}
-header .theme{display:flex;align-items:center;gap:8px;color:#cae1df;font-size:13px}
-header .theme select{color-scheme:dark;color:white;background:#203e42;border:1px solid #6c8c90;padding:5px 7px;cursor:pointer;font-size:14px}
-html:not([data-theme]) .theme{display:none}
-@media(max-width:520px){header .theme{font-size:0;gap:0}header span{display:none}}
+header .options{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;color:white;background:transparent;border:0}
+header .options:hover,header .options:focus-visible{background:#305456}
+html:not([data-theme]) .options{display:none}
+#options{position:fixed;inset:calc(var(--header-height) + 6px) 12px auto auto;margin:0;padding:8px;width:min(296px,calc(100vw - 24px));max-height:calc(100dvh - var(--header-height) - 16px);overflow:auto;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);box-shadow:0 12px 35px #10232638}
+#options button{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:8px 10px;text-align:left;border:0;background:none;color:var(--ink)}
+#options button:hover,#options button:focus-visible{background:var(--mint)}
+#options button:focus-visible{outline-offset:-2px}
+#options button svg{width:18px;height:18px;flex:none;stroke:var(--accent);stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#options button small{margin-inline-start:auto;text-align:right;font-weight:400}
+#options [data-open]::after,#options [data-back]::before{content:"";flex:none;width:7px;height:7px;border:solid var(--sub);border-width:0 1.7px 1.7px 0;transform:rotate(-45deg)}
+#options [data-back]::before{transform:rotate(135deg)}
+#options [data-back]{border-radius:0;border-bottom:1px solid var(--line);margin-bottom:4px}
+#options [role="menuitemradio"]{font-weight:400;padding-inline:14px}
+#options [aria-checked="true"]{color:var(--accent);font-weight:650}
+#options [aria-checked="true"]::after{content:"";width:6px;height:12px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:-3px 4px 0 auto}
+@media(max-width:520px){header>span{display:none}}
 @media(max-width:350px){header a:first-child svg{display:none}}
 .preview-meta{display:flex;gap:8px 18px;flex-wrap:wrap;align-items:center;margin-bottom:18px;color:var(--sub);font-size:13px}
 .preview-meta b{color:var(--warning);background:var(--warning-bg);border-radius:6px;padding:3px 9px}
@@ -168,7 +180,7 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:9px}dt{color:var(--s
 .empty{padding:22px 8px}
 @media(max-width:1100px){.layout{display:block}aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:20px}article{padding-bottom:10px}}
 @media(max-width:720px){
-header{padding:0 16px;gap:12px}header small,.labels{display:none}
+header{padding:0 16px;gap:12px}.labels{display:none}
 .target small{display:inline;margin-right:5px}
 .target.unset{display:none}
 main{padding-top:24px}.row.item{display:flex;flex-wrap:wrap;font-size:12px}
@@ -192,7 +204,7 @@ a.plan-card:hover,a.plan-card:focus-visible{border-color:var(--accent);text-deco
 .plan-card strong{font-size:15px}
 .plan-card .status{justify-self:start}
 .priority{display:inline-block;border:1px solid var(--line);border-radius:5px;background:var(--neutral-bg);color:var(--neutral);font-size:12px;font-weight:650;padding:1px 6px;line-height:1.45;vertical-align:middle}
-.priority[title="Priority 1"]{border-color:var(--line);background:var(--warning-bg);color:var(--warning)}
+.priority[data-priority="1"]{border-color:var(--line);background:var(--warning-bg);color:var(--warning)}
 .workload{margin-top:26px;border-top:1px solid var(--line);padding-top:16px;font-size:14px}
 .workload h2{margin:0 0 12px}
 .effort-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(112px,100%),1fr));gap:8px;margin:12px 0 16px}
@@ -267,7 +279,7 @@ a.today-filter{display:inline-flex;gap:7px;align-items:center;border:1px solid v
 .question .clear{background:none;border:0;font-size:13px;color:var(--accent);padding:8px 0;margin-bottom:4px}
 .question textarea{display:block;width:100%;font:400 16px/1.5 system-ui;color:var(--ink);background:var(--paper);border:1px solid var(--control);border-radius:8px;resize:vertical;padding:10px 12px;margin-top:6px}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-header :focus-visible{outline-color:#81f5cf}
+header>:focus-visible{outline-color:#81f5cf}
 .plan-card:focus-visible{outline-offset:-4px}
 .share-bar{display:flex;align-items:center;justify-content:space-between;gap:10px 20px;flex-wrap:wrap;position:sticky;bottom:10px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px 20px;box-shadow:0 4px 22px #17353618}
 .share-bar small{display:block;font-size:13px}
@@ -287,157 +299,187 @@ header :focus-visible{outline-color:#81f5cf}
 </style>
 </head>
 <body>
-<header><a href="/"><svg aria-hidden="true" width="27" height="28" viewBox="0 0 27 28" fill="none"><path d="M1 6V2h25v17H14l-6 6V6" fill="#62dbac"/><path d="M12 8h9m-9 5h6" stroke="#142e31" stroke-width="2.4"/></svg>{{displayName}}</a><span>{{.Project}}</span><a class="previews" href="/previews">Previews</a><small>Local · {{if and .Preview .Preview.Interactive}}Feedback{{else}}Read only{{end}}</small>
-<label class="theme">Theme<select autocomplete="off" aria-label="Theme">
-<option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
-</select></label></header>
+<header><a href="/"><svg aria-hidden="true" width="27" height="28" viewBox="0 0 27 28" fill="none"><path d="M1 6V2h25v17H14l-6 6V6" fill="#62dbac"/><path d="M12 8h9m-9 5h6" stroke="#142e31" stroke-width="2.4"/></svg>{{displayName}}</a><span>{{.Project}}</span><a class="previews" href="/previews" data-ui>Previews</a>
+<button class="options" type="button" popovertarget="options" title="Options" aria-label="Options">
+<svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M10 2h4l.6 2.7 1.8 1.1 2.7-.8 2 3.5-2 2v3l2 2-2 3.5-2.7-.8-1.8 1.1L14 22h-4l-.6-2.7-1.8-1.1-2.7.8-2-3.5 2-2v-3l-2-2 2-3.5 2.7.8 1.8-1.1Z"/><circle cx="12" cy="12" r="3.4"/></svg>
+</button>
+<div id="options" popover>
+<div class="settings">
+<button type="button" data-open="theme" aria-controls="theme-options">
+<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+<span data-ui>Theme</span><small></small>
+</button>
+<button type="button" data-open="language" aria-controls="language-options">
+<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+<span data-ui>Language</span><small></small>
+</button>
+</div>
+<div id="theme-options" hidden>
+<button type="button" data-back aria-label="Back to Options" data-ui>Theme</button>
+<div class="theme" role="menu" aria-label="Theme">
+<button type="button" role="menuitemradio" aria-checked="true" value="system" data-ui>System</button>
+<button type="button" role="menuitemradio" aria-checked="false" value="light" data-ui>Light</button>
+<button type="button" role="menuitemradio" aria-checked="false" value="dark" data-ui>Dark</button>
+</div>
+</div>
+<div id="language-options" hidden>
+<button type="button" data-back aria-label="Back to Options" data-ui>Language</button>
+<div class="language" role="menu" aria-label="Language">
+<button type="button" role="menuitemradio" aria-checked="true" value="auto" data-ui>Browser default</button>
+<button type="button" role="menuitemradio" aria-checked="false" value="en" lang="en">English</button>
+<button type="button" role="menuitemradio" aria-checked="false" value="zh-Hans" lang="zh-Hans">简体中文</button>
+<button type="button" role="menuitemradio" aria-checked="false" value="zh-Hant" lang="zh-Hant">繁體中文</button>
+</div>
+</div>
+</div></header>
 <main>
 {{if .Preview}}
-<nav aria-label="Breadcrumb"><a href="/">Catalog</a><span>/</span>{{if or .Preview.Item.ID .Preview.Message}}<a href="/previews">Previews</a>{{else}}<span>Previews</span>{{end}}</nav>
+<nav aria-label="Breadcrumb"><a href="/" data-ui>Catalog</a><span>/</span>{{if or .Preview.Item.ID .Preview.Message}}<a href="/previews" data-ui>Previews</a>{{else}}<span data-ui>Previews</span>{{end}}</nav>
 {{if .Preview.Message}}
-<h1>Preview unavailable</h1><p role="status">{{.Preview.Message}}</p>
+<h1 data-ui>Preview unavailable</h1><p data-ui role="status">{{.Preview.Message}}</p>
 {{else if .Preview.Interactive}}
-<section class="preview" data-interactive><p role="status">Enable JavaScript and open this item from Previews or use the full link to answer these questions.</p></section>
+<section class="preview" data-interactive><p role="status" data-ui>Enable JavaScript and open this item from Previews or use the full link to answer these questions.</p></section>
 {{else if .Preview.Item.ID}}
 {{with .Preview.Item}}
 <section class="preview" data-id="{{.ID}}" data-revision="{{.Revision}}">
 <h1>{{.Title}}</h1>
-<div class="preview-meta"><b>Temporary</b><span>Revision {{.Revision}}</span><span>Updated {{template "time" .UpdatedTime}}</span><span>Expires {{template "time" .ExpiryTime}}</span></div>
+<div class="preview-meta"><b data-ui>Temporary</b><span data-ui>Revision {{.Revision}}</span><span data-ui>Updated {{template "time" .UpdatedTime}}</span><span data-ui>Expires {{template "time" .ExpiryTime}}</span></div>
 <article class="document">{{$.Body}}</article>
 </section>
 {{end}}
 {{else}}
-<div class="headline"><h1>Previews</h1><small>Temporary · Newest updates first</small></div>
-{{if .Preview.ListWarning}}<p role="status">{{.Preview.ListWarning}}</p>{{end}}
+<div class="headline"><h1 data-ui>Previews</h1><small data-ui>Temporary · Newest updates first</small></div>
+{{if .Preview.ListWarning}}<p data-ui role="status">{{.Preview.ListWarning}}</p>{{end}}
 <div class="preview-list">
 {{range .Preview.Items}}
 {{$link := .Link}}
 <a class="card" {{if $link}}href="{{$link}}"{{end}}>
 <span><strong>{{.Title}}</strong>
-{{if .Total}}<span class="question-progress"><span class="badge">Questions</span>{{.Answered}} of {{.Total}} saved</span>{{end}}
-<small>Revision {{.Revision}} · Updated {{template "time" .UpdatedTime}}</small>
-{{if not $link}}<small>Hosted by an older reader. Use the original link to open this preview.</small>{{end}}</span>
-<small>Expires {{template "time" .ExpiryTime}}{{if $link}} →{{end}}</small></a>
-{{else}}<div class="document"><h2>No active previews</h2><p>Ask your agent to share an explanation, diagram or questions here. Previews expire automatically and stay out of your PMO.</p></div>{{end}}
+{{if .Total}}<span class="question-progress" data-ui><span class="badge" data-ui>Questions</span>{{.Answered}} of {{.Total}} saved</span>{{end}}
+<small data-ui>Revision {{.Revision}} · Updated {{template "time" .UpdatedTime}}</small>
+{{if not $link}}<small data-ui>Hosted by an older reader. Use the original link to open this preview.</small>{{end}}</span>
+<small data-ui>Expires {{template "time" .ExpiryTime}}{{if $link}} →{{end}}</small></a>
+{{else}}<div class="document"><h2 data-ui>No active previews</h2><p data-ui>Ask your agent to share an explanation, diagram or questions here. Previews expire automatically and stay out of your PMO.</p></div>{{end}}
 </div>
 {{end}}
 {{else if .Home}}
-<div class="headline"><h1>Catalog</h1><div class="actions">{{template "refresh" "/"}}<a class="all" href="/all">All files <b>{{.Count}}</b> <span>→</span></a></div></div>
-<form action="/all" role="search"><input name="q" type="search" aria-label="Search documents" placeholder="Search all documents by text or ID"><button>Search</button></form>
-<div class="home-views"><a href="/all/view/kanban">Kanban</a><a href="/all/planned/today">Planned today</a></div>
+<div class="headline"><h1 data-ui>Catalog</h1><div class="actions">{{template "refresh" "/"}}<a class="all" href="/all" data-ui>All files <b>{{.Count}}</b> <span>→</span></a></div></div>
+<form action="/all" role="search"><input name="q" type="search" aria-label="Search documents" placeholder="Search all documents by text or ID"><button data-ui>Search</button></form>
+<div class="home-views"><a href="/all/view/kanban" data-ui>Kanban</a><a href="/all/planned/today" data-ui>Planned today</a></div>
 {{template "activity" .Activity}}
-{{if not .Count}}<p class="empty">No files indexed in this PMO yet.</p>{{end}}
-{{if .Catalog}}<section><h2>Record types</h2><div class="grid">{{range .Catalog}}{{template "entry" .}}{{end}}</div></section>{{end}}
-{{if .Fallbacks}}<section><h2>Fallback containers</h2><div class="grid">{{range .Fallbacks}}{{template "entry" .}}{{end}}</div></section>{{end}}
-{{if and (not .Catalog) (not .Fallbacks)}}<p class="empty">No catalog configured. <a href="/all">Browse all indexed files</a></p>{{end}}
+{{if not .Count}}<p class="empty" data-ui>No files indexed in this PMO yet.</p>{{end}}
+{{if .Catalog}}<section><h2 data-ui>Record types</h2><div class="grid">{{range .Catalog}}{{template "entry" .}}{{end}}</div></section>{{end}}
+{{if .Fallbacks}}<section><h2 data-ui>Fallback containers</h2><div class="grid">{{range .Fallbacks}}{{template "entry" .}}{{end}}</div></section>{{end}}
+{{if and (not .Catalog) (not .Fallbacks)}}<p class="empty" data-ui>No catalog configured. <a href="/all" data-ui>Browse all indexed files</a></p>{{end}}
 {{else}}
-<nav aria-label="Breadcrumb"><a href="/">Catalog</a><span>/</span>{{if .Crumbs}}<a href="{{.RootURL}}">{{.ListTitle}}</a>{{range .Crumbs}}<span>/</span><a href="{{.URL}}">{{.Title}}</a>{{end}}{{else if .Selected.Path}}<a href="{{.ListURL}}">{{.ListTitle}}</a>{{else}}<span>{{.ListTitle}}</span>{{end}}{{if .Selected.Path}}<span>/</span><span>{{if .Selected.ID}}{{.Selected.ID}}{{else if .Crumbs}}{{basename .Selected.Path}}{{else}}{{.Selected.Path}}{{end}}</span>{{end}}</nav>
+<nav aria-label="Breadcrumb"><a href="/" data-ui>Catalog</a><span>/</span>{{if .Crumbs}}<a href="{{.RootURL}}"{{if not (or .Type .Container)}} data-ui{{end}}>{{.ListTitle}}</a>{{range .Crumbs}}<span>/</span><a href="{{.URL}}">{{.Title}}</a>{{end}}{{else if .Selected.Path}}<a href="{{.ListURL}}"{{if not (or .Type .Container)}} data-ui{{end}}>{{.ListTitle}}</a>{{else}}<span{{if not (or .Type .Container)}} data-ui{{end}}>{{.ListTitle}}</span>{{end}}{{if .Selected.Path}}<span>/</span><span>{{if .Selected.ID}}{{.Selected.ID}}{{else if .Crumbs}}{{basename .Selected.Path}}{{else}}{{.Selected.Path}}{{end}}</span>{{end}}</nav>
 {{if not .Selected.Path}}
-<div class="headline"><h1>{{.ListTitle}}</h1><div class="actions">{{if .ToggleURL}}<a href="{{.ToggleURL}}">{{.ToggleLabel}}</a>{{end}}{{template "refresh" .ListURL}}</div></div>
+<div class="headline"><h1{{if not (or .Type .Container)}} data-ui{{end}}>{{.ListTitle}}</h1><div class="actions">{{if .ToggleURL}}<a data-ui href="{{.ToggleURL}}">{{.ToggleLabel}}</a>{{end}}{{template "refresh" .ListURL}}</div></div>
 {{if .Day}}<div data-day="{{.Day}}" aria-busy="true">{{end}}
 <div class="view-tools">
 {{template "views" .}}
 {{if .Categories}}<nav class="categories" aria-label="Status category">
-{{range .Categories}}<a href="{{.URL}}"{{if .Current}} aria-current="page"{{end}}>{{.Label}} <b>{{.Count}}</b></a>{{end}}
+{{range .Categories}}<a data-ui href="{{.URL}}"{{if .Current}} aria-current="page"{{end}}>{{.Label}} <b>{{.Count}}</b></a>{{end}}
 </nav>{{end}}
 </div>
 <form action="{{.FormURL}}" role="search">
 <input name="q" type="search" aria-label="Search documents" placeholder="Search by text or ID" value="{{.Query}}">
-{{if or .Status .Statuses}}<select name="status" aria-label="Record status"><option value="">All statuses</option>{{range $key,$label:=.Statuses}}<option value="{{$key}}" {{if eq $.Status $key}}selected{{end}}>{{$label}}</option>{{end}}</select>{{end}}
+{{if or .Status .Statuses}}<select name="status" aria-label="Record status"><option value="" data-ui>All statuses</option>{{range $key,$label:=.Statuses}}<option value="{{$key}}" {{if eq $.Status $key}}selected{{end}}>{{$label}}</option>{{end}}</select>{{end}}
 {{if and .Query (not .CanSortPriority)}}
 {{if .Sort}}<input type="hidden" name="sort" value="{{.Sort}}">{{end}}
-<small>Sorted by relevance</small>
+<small data-ui>Sorted by relevance</small>
 {{else if or .Sort .CanSortPriority}}
 <select name="sort" aria-label="Sort order">
-{{if .Query}}<option value="{{if ne .Sort "priority"}}{{.Sort}}{{end}}">Relevance</option>
-{{else if not .Type}}<option value="">Path ascending</option>
-{{else}}<option value="id-desc" {{if eq .Sort "id-desc"}}selected{{end}}>ID descending</option>
-<option value="id-asc" {{if eq .Sort "id-asc"}}selected{{end}}>ID ascending</option>
-<option value="path" {{if eq .Sort "path"}}selected{{end}}>Path ascending</option>{{end}}
-{{if .CanSortPriority}}<option value="priority" {{if eq .Sort "priority"}}selected{{end}}>Priority · 1 first</option>{{end}}
+{{if .Query}}<option value="{{if ne .Sort "priority"}}{{.Sort}}{{end}}" data-ui>Relevance</option>
+{{else if not .Type}}<option value="" data-ui>Path ascending</option>
+{{else}}
+<option value="id-desc" {{if eq .Sort "id-desc"}}selected{{end}} data-ui>ID descending</option>
+<option value="id-asc" {{if eq .Sort "id-asc"}}selected{{end}} data-ui>ID ascending</option>
+<option value="path" {{if eq .Sort "path"}}selected{{end}} data-ui>Path ascending</option>{{end}}
+{{if .CanSortPriority}}<option value="priority" {{if eq .Sort "priority"}}selected{{end}} data-ui>Priority · 1 first</option>{{end}}
 </select>
 {{end}}
-<button>{{if and (or .Sort .CanSortPriority) (not .Query)}}Apply{{else}}Search{{end}}</button>
-{{if or .Query .Status .Category .Day}}<a href="{{.ClearURL}}">Clear filters</a>{{end}}
+<button data-ui>{{if and (or .Sort .CanSortPriority) (not .Query)}}Apply{{else}}Search{{end}}</button>
+{{if or .Query .Status .Category .Day}}<a href="{{.ClearURL}}" data-ui>Clear filters</a>{{end}}
 </form>
 {{if .Plans.View}}
 {{template "planning" .}}
 {{else}}
 {{if .Items}}<div class="listing">
-<div class="row labels"><span>Document</span><span>Status</span>
-{{if .ShowTargetVersion}}<span>Target version</span>{{end}}
-{{if .ShowTargetDate}}<span>Target date</span>{{end}}
+<div class="row labels"><span data-ui>Document</span><span data-ui>Status</span>
+{{if .ShowTargetVersion}}<span data-ui>Target version</span>{{end}}
+{{if .ShowTargetDate}}<span data-ui>Target date</span>{{end}}
 </div>
-{{range .Items}}{{if .Folder}}<a class="row item folder" href="{{.URL}}"><div><strong><svg aria-hidden="true" width="20" height="16" viewBox="0 0 20 16" fill="currentColor"><path d="M0 2Q0 0 2 0H7L10 3H18Q20 3 20 5V14Q20 16 18 16H2Q0 16 0 14Z"/></svg> {{.Title}}</strong></div><small>{{.Path}}</small></a>{{else}}<a class="row item" href="{{.URL}}"><div>{{template "priority" .Priority}}<strong>{{.Title}}</strong><small>{{.Path}}</small>{{with .Effort}}<small class="effort">{{.}}</small>{{end}}{{if .Excerpt}}<div class="snippet">{{.Excerpt}}</div>{{end}}</div>{{if .Status}}{{template "status" .}}{{else}}<span aria-label="No status">—</span>{{end}}
-{{if $.ShowTargetVersion}}<span class="target{{if not .TargetVersion}} unset{{end}}"><small>Target version</small>{{or .TargetVersion "—"}}</span>{{end}}
-{{if $.ShowTargetDate}}<span class="target{{if not .TargetDate}} unset{{end}}"><small>Target date</small>{{or .TargetDate "—"}}</span>{{end}}
+{{range .Items}}{{if .Folder}}<a class="row item folder" href="{{.URL}}"><div><strong><svg aria-hidden="true" width="20" height="16" viewBox="0 0 20 16" fill="currentColor"><path d="M0 2Q0 0 2 0H7L10 3H18Q20 3 20 5V14Q20 16 18 16H2Q0 16 0 14Z"/></svg> {{.Title}}</strong></div><small data-ui>{{.Path}}</small></a>{{else}}<a class="row item" href="{{.URL}}"><div>{{template "priority" .Priority}}<strong>{{.Title}}</strong><small>{{.Path}}</small>{{with .Effort}}<small class="effort" data-ui="effort">{{.}}</small>{{end}}{{if .Excerpt}}<div class="snippet">{{.Excerpt}}</div>{{end}}</div>{{if .Status}}{{template "status" .}}{{else}}<span aria-label="No status">—</span>{{end}}
+{{if $.ShowTargetVersion}}<span class="target{{if not .TargetVersion}} unset{{end}}"><small data-ui>Target version</small>{{or .TargetVersion "—"}}</span>{{end}}
+{{if $.ShowTargetDate}}<span class="target{{if not .TargetDate}} unset{{end}}"><small data-ui>Target date</small>{{or .TargetDate "—"}}</span>{{end}}
 </a>{{end}}{{end}}
 </div>
-{{else}}<div class="empty">{{if .Day}}{{template "no-plans"}}{{else if or .Query .Status .Category}}No matching files.{{else}}No files in this catalog yet.{{end}}</div>{{end}}
-<div class="pager">{{if .Previous}}<a href="{{.Previous}}">← Previous</a>{{end}}{{if .Next}}<a href="{{.Next}}">Next →</a>{{end}}</div>
+{{else}}<div class="empty" data-ui>{{if .Day}}{{template "no-plans"}}{{else if or .Query .Status .Category}}No matching files.{{else}}No files in this catalog yet.{{end}}</div>{{end}}
+<div class="pager">{{if .Previous}}<a href="{{.Previous}}" data-ui>← Previous</a>{{end}}{{if .Next}}<a href="{{.Next}}" data-ui>Next →</a>{{end}}</div>
 {{end}}
 {{if .Day}}</div>{{end}}
 {{else}}
-<div class="bar"><span class="path">{{.Selected.Path}}</span><a href="{{.Permalink}}">Permalink ↗</a></div>
+<div class="bar"><span class="path">{{.Selected.Path}}</span><a href="{{.Permalink}}" data-ui>Permalink ↗</a></div>
 <div class="layout">
 <article>
 {{template "activity" .Activity}}
 <div class="document">
 {{if .DownloadURL}}
 <h1>{{if .Selected.Title}}{{.Selected.Title}}{{else}}{{basename .Selected.Path}}{{end}}</h1>
-<div class="preview-meta">{{.Selected.Bytes}} bytes <a href="{{.DownloadURL}}" download>Download original</a>
-{{with .RenderedURL}}<a href="{{.}}" target="_blank" rel="noopener noreferrer">Open rendered HTML ↗</a>{{end}}</div>
-{{if .ImageURL}}<img src="{{.ImageURL}}" alt="{{.Selected.Path}}">{{else if .HasSource}}<pre><code>{{.FileText}}</code></pre>{{else}}<p>No inline preview available.</p>{{end}}
+<div class="preview-meta" data-ui>{{.Selected.Bytes}} bytes <a href="{{.DownloadURL}}" download data-ui>Download original</a>
+{{with .RenderedURL}}<a href="{{.}}" target="_blank" rel="noopener noreferrer" data-ui>Open rendered HTML ↗</a>{{end}}</div>
+{{if .ImageURL}}<img src="{{.ImageURL}}" alt="{{.Selected.Path}}">{{else if .HasSource}}<pre><code>{{.FileText}}</code></pre>{{else}}<p data-ui>No inline preview available.</p>{{end}}
 {{else}}{{.Body}}{{end}}
 {{template "workload" .}}
 {{if .Batch}}
 <section class="members" aria-label="Batch members"{{if .Day}} data-day="{{.Day}}" aria-busy="true"{{end}}>
-<div class="headline"><h2>Batch members</h2>
-<small>{{if .Day}}{{len .Members}} planned · {{end}}{{.TaskCount}} {{if eq .TaskCount 1}}task{{else}}tasks{{end}} · {{.OpenTasks}} open · {{.ClosedTasks}} closed{{with .UnclassifiedTasks}} · {{.}} unclassified{{end}}</small></div>
-{{if ne .State "accepted"}}<p>Showing the last accepted membership.</p>{{end}}
+<div class="headline"><h2 data-ui>Batch members</h2>
+<small data-ui>{{if .Day}}<span data-ui>{{len .Members}} planned · </span>{{end}}{{.TaskCount}} {{if eq .TaskCount 1}}task{{else}}tasks{{end}} · {{.OpenTasks}} open · {{.ClosedTasks}} closed{{with .UnclassifiedTasks}}<span data-ui> · {{.}} unclassified</span>{{end}}</small></div>
+{{if ne .State "accepted"}}<p data-ui>Showing the last accepted membership.</p>{{end}}
 {{template "views" .}}
 {{if .Plans.View}}{{template "planning" .}}{{else}}
 {{range .Members}}
 <div class="member{{if .Depth}} nested{{end}}">
 <div>{{template "priority" .Priority}}{{if eq .State "missing"}}{{.ID}} · {{.Title}}{{else}}<a href="/docs/{{.ID}}">{{if .Title}}{{.Title}}{{else}}{{.ID}}{{end}}</a>{{end}}
-<small>{{if .Batch}}Sub-batch · {{end}}{{index $.Types .Type}}{{if .Depth}} · via {{.Parent}}{{end}}{{if .Repeated}} · already listed{{end}}</small>
-{{if ne .State "accepted"}}<small class="pending">File {{.State}} · last accepted status</small>{{end}}</div>
+<small>{{if .Batch}}<span data-ui>Sub-batch · </span>{{end}}{{index $.Types .Type}}{{if .Depth}}<span data-ui> · via </span>{{.Parent}}{{end}}{{if .Repeated}}<span data-ui> · already listed</span>{{end}}</small>
+{{if ne .State "accepted"}}<small class="pending" data-ui>File <span data-ui>{{.State}}</span> · last accepted status</small>{{end}}</div>
 {{if .Status}}{{template "status" .}}{{else}}<span>—</span>{{end}}
 </div>
-{{else}}<small>{{if .Day}}{{template "no-plans"}}{{else}}No members assigned.{{end}}</small>{{end}}
+{{else}}<small data-ui>{{if .Day}}{{template "no-plans"}}{{else}}No members assigned.{{end}}</small>{{end}}
 {{end}}
 </section>
 {{end}}
 </div>
 <section class="history" aria-label="Change history">
-<h2>Change history</h2>
+<h2 data-ui>Change history</h2>
 {{if .History}}
 <ol aria-label="Most recent first">
 {{range .History}}<li><time datetime="{{.time}}">{{historyTime .time}}</time><p>{{.reason}}</p></li>{{end}}
 </ol>
-{{else}}<small>No accepted changes</small>{{end}}
+{{else}}<small data-ui>No accepted changes</small>{{end}}
 </section>
 </article>
 <aside>
-<section><h2>Record</h2><dl>
+<section><h2 data-ui>Record</h2><dl>
 {{with .Selected.ID}}<dt>ID</dt><dd>{{.}}</dd>{{end}}
-{{with .Selected.Type}}<dt>Type</dt><dd>{{index $.Types .}}</dd>{{end}}
-{{with .Selected.Container}}<dt>Container</dt><dd>{{.}}</dd>{{end}}
-{{with .Selected.AttachmentTo}}<dt>Attached to</dt><dd><a href="/docs/{{.}}">{{.}}</a></dd>{{end}}
+{{with .Selected.Type}}<dt data-ui>Type</dt><dd>{{index $.Types .}}</dd>{{end}}
+{{with .Selected.Container}}<dt data-ui>Container</dt><dd>{{.}}</dd>{{end}}
+{{with .Selected.AttachmentTo}}<dt data-ui>Attached to</dt><dd><a href="/docs/{{.}}">{{.}}</a></dd>{{end}}
 {{range $k,$v:=.Selected.Metadata}}{{if and (ne $k "status") (ne $k "title")}}<dt>{{$k}}</dt><dd>{{$v}}</dd>{{end}}{{end}}
-{{if .Selected.Status}}<dt>Status</dt><dd>{{template "status" .SelectedBadge}}</dd>{{end}}
-{{with .Priority}}<dt>Priority</dt><dd>{{template "priority" .}}</dd>{{end}}
-{{with .PlannedDate}}<dt>Planned date</dt><dd>{{.}}</dd>{{end}}
-{{with .SelectedBadge.Category}}<dt>Category</dt><dd>{{.}}</dd>{{end}}
-<dt>Index</dt><dd><span class="badge {{.State}}">{{.State}}</span></dd>
-{{with .Selected.Version}}<dt>Version</dt><dd>{{.}}</dd>{{end}}
+{{if .Selected.Status}}<dt data-ui>Status</dt><dd>{{template "status" .SelectedBadge}}</dd>{{end}}
+{{with .Priority}}<dt data-ui>Priority</dt><dd>{{template "priority" .}}</dd>{{end}}
+{{with .PlannedDate}}<dt data-ui>Planned date</dt><dd>{{.}}</dd>{{end}}
+{{with .SelectedBadge.Category}}<dt data-ui>Category</dt><dd data-ui>{{.}}</dd>{{end}}
+<dt data-ui>Index</dt><dd><span class="badge {{.State}}" data-ui>{{.State}}</span></dd>
+{{with .Selected.Version}}<dt data-ui>Version</dt><dd>{{.}}</dd>{{end}}
 </dl></section>
-{{if .MemberOf}}<section><h2>Member of</h2>{{range .MemberOf}}<a href="/docs/{{.ID}}">{{template "priority" .Priority}}{{if .Title}}{{.Title}}{{else}}{{.ID}}{{end}}</a>{{if .Status}}{{template "status" .}}{{end}}{{end}}</section>{{end}}
-{{if .Outline}}<section><h2>On this page</h2>{{range .Outline}}<a href="{{.URL}}">{{.Title}}</a>{{end}}</section>{{end}}
-<section><h2>Backlinks · {{len .Backlinks}}</h2>
+{{if .MemberOf}}<section><h2 data-ui>Member of</h2>{{range .MemberOf}}<a href="/docs/{{.ID}}">{{template "priority" .Priority}}{{if .Title}}{{.Title}}{{else}}{{.ID}}{{end}}</a>{{if .Status}}{{template "status" .}}{{end}}{{end}}</section>{{end}}
+{{if .Outline}}<section><h2 data-ui>On this page</h2>{{range .Outline}}<a href="{{.URL}}">{{.Title}}</a>{{end}}</section>{{end}}
+<section><h2 data-ui>Backlinks · {{len .Backlinks}}</h2>
 {{range $path, $source := .Backlinks}}
-<a href="{{$source.URL}}">{{$path}}{{if gt $source.References 1}}<small> · {{$source.References}} references</small>{{end}}</a>
-{{else}}<small>No incoming links</small>{{end}}
+<a href="{{$source.URL}}">{{$path}}{{if gt $source.References 1}}<small data-ui> · {{$source.References}} references</small>{{end}}</a>
+{{else}}<small data-ui>No incoming links</small>{{end}}
 </section>
 </aside>
 </div>
@@ -446,11 +488,11 @@ header :focus-visible{outline-color:#81f5cf}
 </main>
 </body>
 </html>
-{{define "priority"}}{{with .}}<span class="priority" title="Priority {{.}}" aria-label="Priority {{.}}">P{{.}}</span> {{end}}{{end}}
+{{define "priority"}}{{with .}}<span class="priority" data-priority="{{.}}" title="Priority {{.}}" aria-label="Priority {{.}}">P{{.}}</span> {{end}}{{end}}
 {{define "status"}}<span class="status" data-category="{{.Category}}"{{if .Category}} title="Category · {{.Category}}"{{end}} data-status="{{.Status}}">{{.Status}}</span>{{end}}
 {{define "refresh"}}
 <form action="/refresh{{.}}" method="get">
-<button class="refresh" title="Rescan files on disk and reload this list"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4v6h-6M21 10a9 9 0 1 0 0 5"/></svg>Refresh</button>
+<button data-ui class="refresh" title="Rescan files on disk and reload this list"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4v6h-6M21 10a9 9 0 1 0 0 5"/></svg>Refresh</button>
 </form>
 {{end}}
 {{define "time"}}<time datetime="{{.}}">{{historyTime .}}</time>{{end}}
@@ -458,37 +500,37 @@ header :focus-visible{outline-color:#81f5cf}
 <a class="card" href="{{.URL}}">
 <div class="name"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2 6a2 2 0 0 1 2-2h6l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM2 10h20"/></svg>
 <div>{{.Label}}{{if .Prefix}} <b>{{.Prefix}}</b>{{end}}<small>{{.Path}}</small></div></div>
-<div class="count">{{if .Grouped}}<span class="open-count">{{.Open}} open</span>{{end}}{{.Count}} {{if eq .Count 1}}file{{else}}files{{end}} <span class="arrow">→</span></div>
+<div class="count" data-ui>{{if .Grouped}}<span class="open-count" data-ui>{{.Open}} open</span>{{end}}{{.Count}} {{if eq .Count 1}}file{{else}}files{{end}} <span class="arrow">→</span></div>
 </a>
 {{end}}
 
 {{define "views"}}
 <div class="view-choice">
 <nav aria-label="View" class="views">
-<a href="{{.Plans.ListURL}}" {{if not .Plans.View}}aria-current="page"{{end}}>List</a>
-<a href="{{.Plans.KanbanURL}}" {{if .Plans.View}}aria-current="page"{{end}}>Kanban</a>
+<a href="{{.Plans.ListURL}}" {{if not .Plans.View}}aria-current="page"{{end}} data-ui>List</a>
+<a href="{{.Plans.KanbanURL}}" {{if .Plans.View}}aria-current="page"{{end}} data-ui>Kanban</a>
 </nav>
-<a class="today-filter" href="{{.Plans.TodayURL}}"{{if .Day}} aria-current="true" title="Remove date filter"{{end}}>Planned today</a>
+<a class="today-filter" href="{{.Plans.TodayURL}}"{{if .Day}} aria-current="true" title="Remove date filter"{{end}} data-ui>Planned today</a>
 {{if .Day}}<small>{{.Day}}<noscript> (server date)</noscript></small>{{end}}
 </div>
 {{end}}
 {{define "no-plans"}}No matching items planned for this day. Set <code>planned_date</code> on a task or batch to schedule it.{{end}}
 {{define "planning"}}
-{{if and .Day (not .Items)}}<p class="empty">{{template "no-plans"}}</p>
+{{if and .Day (not .Items)}}<p class="empty" data-ui>{{template "no-plans"}}</p>
 {{else if .Plans.Columns}}
 <div class="board" role="region" aria-label="Kanban" tabindex="0">
 {{range .Plans.Columns}}<section class="lane">
-<h3><span>{{.Label}}</span><b>{{len .Cards}}</b></h3>
-{{range .Cards}}{{template "plan-card" .}}{{else}}<small>No matching records</small>{{end}}
+<h3><span{{if .NoStatus}} data-ui{{end}}>{{.Label}}</span><b>{{len .Cards}}</b></h3>
+{{range .Cards}}{{template "plan-card" .}}{{else}}<small data-ui>No matching records</small>{{end}}
 </section>{{end}}
 </div>
-{{else}}<p class="empty">No matching records.</p>{{end}}
+{{else}}<p class="empty" data-ui>No matching records.</p>{{end}}
 {{end}}
 {{define "plan-card"}}
 {{if eq .State "missing"}}<div class="plan-card"{{else}}<a class="plan-card" href="{{.URL}}"{{end}}>
-<small>{{template "priority" .Priority}}{{with .ID}}<b>{{.}}</b>{{end}}{{if .TypeLabel}}{{.TypeLabel}}{{else}}{{.Path}}{{end}}{{if ne .State "accepted"}} · {{.State}}{{end}}</small>
+<small>{{template "priority" .Priority}}{{with .ID}}<b>{{.}}</b>{{end}}{{if .TypeLabel}}{{.TypeLabel}}{{else}}{{.Path}}{{end}}{{if ne .State "accepted"}} · <span data-ui>{{.State}}</span>{{end}}</small>
 <strong>{{.Title}}</strong>
-{{with .Effort}}<small class="effort">{{.}}</small>{{end}}
+{{with .Effort}}<small class="effort" data-ui="effort">{{.}}</small>{{end}}
 {{if .Status}}{{template "status" .}}{{else}}<span>—</span>{{end}}
 {{if eq .State "missing"}}</div>{{else}}</a>{{end}}
 {{end}}
@@ -496,103 +538,103 @@ header :focus-visible{outline-color:#81f5cf}
 {{define "workload"}}
 {{with .Workload}}
 <section class="workload" aria-label="Engineering effort">
-<h2>Engineering effort</h2>
-{{if .Pending}}<small>Using last accepted data for {{range .Pending}}{{.}} {{end}}</small>{{end}}
-{{if .Excluded}}<small>Outside effort tracking · {{range .Excluded}}{{.}} {{end}}</small>{{end}}
+<h2 data-ui>Engineering effort</h2>
+{{if .Pending}}<small><span data-ui>Using last accepted data for </span>{{range .Pending}}{{.}} {{end}}</small>{{end}}
+{{if .Excluded}}<small><span data-ui>Outside effort tracking · </span>{{range .Excluded}}{{.}} {{end}}</small>{{end}}
 {{if .Contributions}}
 {{$allClosed := eq .Demand.Closed (len .Contributions)}}
 {{if or .Estimate.Known .Spent.Known .Remaining.Known}}
 <div class="effort-summary">
-<div>Estimated{{template "amount" .Estimate}}</div>
-<div>Spent{{template "amount" .Spent}}</div>
-<div>Remaining{{template "amount" .Remaining}}</div>
-<div>Forecast total{{template "amount" .Forecast}}</div>
-<div>Budget balance{{template "amount" .BudgetBalance}}</div>
+<div data-ui>Estimated{{template "amount" .Estimate}}</div>
+<div data-ui>Spent{{template "amount" .Spent}}</div>
+<div data-ui>Remaining{{template "amount" .Remaining}}</div>
+<div data-ui>Forecast total{{template "amount" .Forecast}}</div>
+<div data-ui>Budget balance{{template "amount" .BudgetBalance}}</div>
 </div>
-{{else}}<div class="effort-note"><small>No effort recorded.</small></div>{{end}}
+{{else}}<div class="effort-note"><small data-ui>No effort recorded.</small></div>{{end}}
 {{if or .Demand.Known .Demand.Approximate}}
 {{template "demand" $}}
 {{else if .Demand.Unknown}}
 <div class="effort-note">{{template "demand-warnings" .Demand}}</div>
 {{end}}
 {{if or $.Batch (gt (len .Contributions) 1)}}
-<details><summary>Show contributions · {{len .Contributions}} distinct {{if eq (len .Contributions) 1}}task{{else}}tasks{{end}}</summary>
+<details><summary data-ui>Show contributions · {{len .Contributions}} distinct {{if eq (len .Contributions) 1}}task{{else}}tasks{{end}}</summary>
 <table class="contributions" aria-label="Task contributions">
-<thead><tr><th scope="col">Task</th><th scope="col">Estimated</th><th scope="col">Spent</th><th scope="col">Remaining</th></tr></thead>
+<thead><tr><th scope="col" data-ui>Task</th><th scope="col" data-ui>Estimated</th><th scope="col" data-ui>Spent</th><th scope="col" data-ui>Remaining</th></tr></thead>
 <tbody>
 {{range .Contributions}}<tr>
 <th scope="row">
-{{template "priority" .Priority}}{{if eq .Path $.Selected.Path}}<strong>Own effort</strong>{{else if eq .State "missing"}}{{.ID}} · missing{{else}}<a href="/docs/{{.ID}}">{{or .Title .ID}}</a>{{end}}
+{{template "priority" .Priority}}{{if eq .Path $.Selected.Path}}<strong data-ui>Own effort</strong>{{else if eq .State "missing"}}{{.ID}} · <span data-ui>missing</span>{{else}}<a href="/docs/{{.ID}}">{{or .Title .ID}}</a>{{end}}
 {{if .Status}}{{template "status" .}}{{end}}
 {{if not $allClosed}}{{template "contribution-demand" .}}{{end}}
-{{if .ImplementedBy}}<small>Implemented by{{range .ImplementedBy}} <a href="/docs/{{.}}">{{.}}</a>{{end}}</small>{{end}}
+{{if .ImplementedBy}}<small data-ui>Implemented by{{range .ImplementedBy}} <a href="/docs/{{.}}">{{.}}</a>{{end}}</small>{{end}}
 </th>
-<td><small>Estimated</small>{{template "duration" .Estimate}}</td>
-<td><small>Spent</small>{{template "duration" .Spent}}</td>
-<td><small>Remaining</small>{{template "duration" .Remaining}}</td>
+<td><small data-ui>Estimated</small>{{template "duration" .Estimate}}</td>
+<td><small data-ui>Spent</small>{{template "duration" .Spent}}</td>
+<td><small data-ui>Remaining</small>{{template "duration" .Remaining}}</td>
 </tr>{{end}}
 </tbody></table></details>
 {{end}}
-{{else}}<small>No tasks with effort tracking.</small>{{end}}
+{{else}}<small data-ui>No tasks with effort tracking.</small>{{end}}
 </section>
 {{end}}
 {{end}}
 {{define "duration"}}{{with .}}{{hours .}}{{else}}—{{end}}{{end}}
-{{define "amount"}}<b>{{if not .Known}}—{{else}}{{hours .Minutes}}{{end}}</b>{{if .Unknown}}<small class="unknown">{{.Unknown}} unknown</small>{{end}}{{end}}
+{{define "amount"}}<b>{{if not .Known}}—{{else}}{{hours .Minutes}}{{end}}</b>{{if .Unknown}}<small class="unknown" data-ui>{{.Unknown}} unknown</small>{{end}}{{end}}
 
 {{define "demand"}}
 <section class="demand" aria-label="Planning demand">
 {{with .Workload.Demand}}
 <div class="demand-values">
-<h3>Planning demand</h3>
-<span><b>{{hours .KnownMinutes}}</b> known</span>
-{{if .Approximate}}<span><b>{{hours .ApproximateMinutes}}</b> approximate</span>
-<span class="combined"><b>{{hours .CombinedMinutes}}</b> combined</span>{{end}}
+<h3 data-ui>Planning demand</h3>
+<span data-ui><b>{{hours .KnownMinutes}}</b> known</span>
+{{if .Approximate}}<span data-ui><b>{{hours .ApproximateMinutes}}</b> approximate</span>
+<span class="combined" data-ui><b>{{hours .CombinedMinutes}}</b> combined</span>{{end}}
 <div class="demand-limit" hidden data-known="{{.KnownMinutes.Min}}" data-known-max="{{.KnownMinutes.Max}}" data-combined="{{.CombinedMinutes.Min}}" data-combined-max="{{.CombinedMinutes.Max}}" data-provisional="{{if or .Unknown .Approximate .Unclassified $.Workload.Pending $.Workload.Excluded}}yes{{else}}no{{end}}">
-<label><span aria-hidden="true">vs. </span>available <input type="number" aria-label="Available hours" inputmode="decimal" value="{{$.HoursPerDay}}" min="0" step="any" autocomplete="off"> hours</label>
+<label data-ui><span aria-hidden="true" data-ui>vs. </span>available <input type="number" aria-label="Available hours" inputmode="decimal" value="{{$.HoursPerDay}}" min="0" step="any" autocomplete="off"> hours</label>
 <output aria-live="polite"></output>
 </div>
 </div>
 {{if ne .CombinedMinutes.Min .CombinedMinutes.Max}}
 <div class="estimate-chart" hidden>
 <div class="estimate-bar" aria-hidden="true"><div></div><i></i></div>
-<small>Solid to {{minuteHours .CombinedMinutes.Min}} · striped to {{minuteHours .CombinedMinutes.Max}} · line at available hours</small>
+<small data-ui="duration">Solid to {{minuteHours .CombinedMinutes.Min}} · striped to {{minuteHours .CombinedMinutes.Max}} · line at available hours</small>
 </div>
 {{end}}
 {{template "demand-warnings" .}}
-{{if .Closed}}<small>{{.Closed}} closed {{if eq .Closed 1}}task{{else}}tasks{{end}} excluded from demand.</small>{{end}}
+{{if .Closed}}<small data-ui>{{.Closed}} closed {{if eq .Closed 1}}task{{else}}tasks{{end}} excluded from demand.</small>{{end}}
 {{end}}
 </section>
 {{end}}
 
 {{define "demand-warnings"}}
-{{if .Unknown}}<small class="warning">{{.Unknown}} {{if eq .Unknown 1}}task needs{{else}}tasks need{{end}} an estimate or revised forecast. {{if or .Known .Approximate}}Unknown demand is excluded.{{else}}Planning demand is unknown.{{end}}</small>{{end}}
-{{if .Exhausted}}<small class="warning">Estimate exhausted on {{.Exhausted}} {{if eq .Exhausted 1}}task{{else}}tasks{{end}}. Review remaining effort.</small>{{end}}
-{{if .Unclassified}}<small class="warning">{{.Unclassified}} {{if eq .Unclassified 1}}task has{{else}}tasks have{{end}} no status category. Check whether this work is still outstanding.</small>{{end}}
+{{if .Unknown}}<small class="warning" data-ui>{{.Unknown}} {{if eq .Unknown 1}}task needs{{else}}tasks need{{end}} an estimate or revised forecast. <span data-ui>{{if or .Known .Approximate}}Unknown demand is excluded.{{else}}Planning demand is unknown.{{end}}</span></small>{{end}}
+{{if .Exhausted}}<small class="warning" data-ui>Estimate exhausted on {{.Exhausted}} {{if eq .Exhausted 1}}task{{else}}tasks{{end}}. Review remaining effort.</small>{{end}}
+{{if .Unclassified}}<small class="warning" data-ui>{{.Unclassified}} {{if eq .Unclassified 1}}task has{{else}}tasks have{{end}} no status category. Check whether this work is still outstanding.</small>{{end}}
 {{end}}
 
 {{define "contribution-demand"}}
-{{if eq .Demand.Source "closed"}}<small>Closed · excluded from planning demand</small>
-{{else if eq .Demand.Source "remaining_effort"}}<small>Known demand · {{hours .Remaining}} explicit remaining forecast</small>
-{{else if eq .Demand.Source "effort"}}<small>Known demand · {{hours .Estimate}} original estimate{{if not .Spent}} · time spent unreported{{end}}</small>
-{{else if eq .Demand.Source "effort_minus_spent"}}<small>Approximate demand · {{hours .Estimate}} estimated − {{hours .Spent}} spent = {{hours .Demand.Minutes}}</small>
-{{else if eq .Demand.Source "estimate_exhausted"}}<small class="warning">Demand unknown · estimate exhausted. A revised forecast is needed.</small>
-{{else}}<small class="warning">Demand unknown · no estimate or remaining forecast</small>{{end}}
+{{if eq .Demand.Source "closed"}}<small data-ui>Closed · excluded from planning demand</small>
+{{else if eq .Demand.Source "remaining_effort"}}<small data-ui="duration">Known demand · {{hours .Remaining}} explicit remaining forecast</small>
+{{else if eq .Demand.Source "effort"}}<small data-ui="duration">Known demand · {{hours .Estimate}} original estimate{{if not .Spent}} · time spent unreported{{end}}</small>
+{{else if eq .Demand.Source "effort_minus_spent"}}<small data-ui="duration">Approximate demand · {{hours .Estimate}} estimated − {{hours .Spent}} spent = {{hours .Demand.Minutes}}</small>
+{{else if eq .Demand.Source "estimate_exhausted"}}<small class="warning" data-ui>Demand unknown · estimate exhausted. A revised forecast is needed.</small>
+{{else}}<small class="warning" data-ui>Demand unknown · no estimate or remaining forecast</small>{{end}}
 {{end}}
 
 {{define "activity"}}
-{{if .Warning}}<p class="warning" role="status">{{.Warning}}</p>{{else if .Entries}}
+{{if .Warning}}<p class="warning" data-ui role="status">{{.Warning}}</p>{{else if .Entries}}
 <details class="local-activity">
-<summary>Reservations ({{len .Entries}})</summary>
+<summary data-ui>Reservations ({{len .Entries}})</summary>
 <ul>{{range .Entries}}
 <li>
 {{if $.Catalog}}<strong>{{.Purpose}}</strong> · {{else}}<div>{{.Reason}}</div>
-{{if .Targets}}Also reserved · {{end}}{{end}}
+{{if .Targets}}<span data-ui>Also reserved · </span>{{end}}{{end}}
 {{range $i,$target := .Targets}}{{if $i}}, {{end}}{{with index $.Links $target}}<a href="{{.}}">{{$target}}</a>{{else}}{{$target}}{{end}}{{end}}
 {{if $.Catalog}}<div>{{.Reason}}</div>{{end}}
-<small>PID {{.PID}} · <span class="until"></span>Expires {{template "time" (.Expires.Format "2006-01-02T15:04:05.999999999Z07:00")}}</small></li>
+<small>PID {{.PID}} · <span class="until"></span><span data-ui>Expires </span>{{template "time" (.Expires.Format "2006-01-02T15:04:05.999999999Z07:00")}}</small></li>
 {{end}}</ul>
-<small>Local intentions at page load. Reload to check for changes.</small>
+<small data-ui>Local intentions at page load. Reload to check for changes.</small>
 </details>
 {{else if .Catalog}}<small class="local-activity">Reservations (0)</small>
 {{end}}
@@ -601,29 +643,29 @@ header :focus-visible{outline-color:#81f5cf}
 {{define "discussion"}}
 <section class="preview" data-interactive data-revision="{{.Revision}}" data-answer-revision="{{.AnswerRevision}}">
 <h1>{{.Title}}</h1>
-<div class="preview-meta"><b>Temporary</b><span>Revision {{.Revision}}</span><span>Expires {{template "time" .ExpiryTime}}</span></div>
+<div class="preview-meta"><b data-ui>Temporary</b><span data-ui>Revision {{.Revision}}</span><span data-ui>Expires {{template "time" .ExpiryTime}}</span></div>
 {{if .Intro}}<article class="document">{{.Intro}}</article>{{end}}
-<p>Save any number of answers. The agent can read them. Anyone with access to this reader can open Previews and edit saved answers. Closing the tab keeps them. Stopping the reader erases this preview.</p>
+<p data-ui>Save any number of answers. The agent can read them. Anyone with access to this reader can open Previews and edit saved answers. Closing the tab keeps them. Stopping the reader erases this preview.</p>
 {{range .Prompts}}
 {{$q := .}}{{$answer := index $.Answers .ID}}
 <section class="document question" data-question="{{.ID}}" aria-labelledby="q-{{.Number}}">
-<h2 id="q-{{.Number}}">Question {{.Number}} of {{$.Total}}</h2>
+<h2 data-ui id="q-{{.Number}}">Question {{.Number}} of {{$.Total}}</h2>
 <article id="question-{{.Number}}">{{.HTML}}</article>
 {{if .Options}}
 <div role="radiogroup" aria-labelledby="q-{{.Number}}" aria-describedby="question-{{.Number}}">
 {{range .Options}}
 <label class="choice"><input autocomplete="off" type="radio" name="option-{{$q.Number}}" value="{{.ID}}" {{if eq $answer.OptionID .ID}}checked{{end}}>{{.Label}}</label>
 {{end}}
-<button class="clear" type="button">Clear selection</button>
+<button class="clear" type="button" data-ui>Clear selection</button>
 </div>
 {{end}}
-<label>{{if .Options}}Feedback (optional){{else}}Your answer{{end}}<textarea rows="3" autocomplete="off" aria-describedby="question-{{.Number}}">
+<label data-ui>{{if .Options}}Feedback (optional){{else}}Your answer{{end}}<textarea rows="3" autocomplete="off" aria-describedby="question-{{.Number}}">
 {{$answer.Text}}</textarea></label>
 </section>
 {{end}}
 <div class="share-bar">
-<div role="status"><strong data-count>{{.Answered}} of {{.Total}} saved</strong><small>Ask the agent to check after saving.</small></div>
-<button class="share" type="button" disabled>Save answers</button>
+<div role="status"><strong data-count data-ui>{{.Answered}} of {{.Total}} saved</strong><small data-ui>Ask the agent to check after saving.</small></div>
+<button class="share" type="button" disabled data-ui>Save answers</button>
 <div role="alert"></div>
 </div>
 </section>

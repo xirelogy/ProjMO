@@ -1,10 +1,9 @@
 // Keep the original instant in datetime and use the browser's locale and zone.
-const localTime = new Intl.DateTimeFormat(undefined, {
-  year: "numeric", month: "short", day: "numeric",
-  hour: "numeric", minute: "2-digit", second: "2-digit", timeZoneName: "short",
-});
-
 function formatLocalTimes(root) {
+  const localTime = new Intl.DateTimeFormat(readerUI.locale, {
+    year: "numeric", month: "short", day: "numeric",
+    hour: "numeric", minute: "2-digit", second: "2-digit", timeZoneName: "short",
+  });
   for (const element of root.querySelectorAll("time[datetime]")) {
     const instant = new Date(element.dateTime);
     if (Number.isNaN(instant.getTime())) continue;
@@ -13,6 +12,7 @@ function formatLocalTimes(root) {
   }
 }
 formatLocalTimes(document);
+document.addEventListener("reader-language", () => formatLocalTimes(document));
 
 // Style the Status column in Markdown registers without changing the source
 // or interpreting its text as HTML. Leave empty cells and code samples alone.
@@ -61,6 +61,8 @@ if (results) {
         if (pending !== date) return;
         const updated = page.querySelector("[data-day]");
         if (updated?.dataset.day !== date) throw new Error("Unexpected schedule date");
+        readerUI.render(updated);
+        formatLocalTimes(updated);
         results.replaceWith(updated);
         results = updated;
       } catch {
@@ -68,7 +70,7 @@ if (results) {
         const warning = document.createElement("p");
         warning.className = "calendar-error";
         warning.setAttribute("role", "alert");
-        warning.textContent = "Could not load your local day. Showing " + results.dataset.day + ". Reload to retry.";
+        readerUI.write(warning, "Could not load your local day. Showing " + results.dataset.day + ". Reload to retry.");
         results.prepend(warning);
       }
       pending = null;
@@ -90,10 +92,11 @@ for (const panel of document.querySelectorAll(".demand-limit")) {
   const knownMax = Number(panel.dataset.knownMax);
   const combinedMax = Number(panel.dataset.combinedMax);
   const chart = panel.closest(".demand").querySelector(".estimate-chart");
+  const { t } = readerUI;
   const balance = minutes => {
-    if (!minutes) return "exact fit";
+    if (!minutes) return t("exact fit");
     const hours = Number((Math.abs(minutes) / 60).toFixed(2));
-    return hours + (minutes < 0 ? "h over" : "h left");
+    return t(hours + (minutes < 0 ? "h over" : "h left"));
   };
   const compare = () => {
     if (chart) chart.hidden = true;
@@ -106,13 +109,13 @@ for (const panel of document.querySelectorAll(".demand-limit")) {
     const minutes = Math.round(raw);
     if (!input.validity.valid || !Number.isSafeInteger(minutes) || Math.abs(raw - minutes) > 1e-8) {
       output.classList.add("warning");
-      output.textContent = "Enter nonnegative hours in whole minutes.";
+      output.textContent = t("Enter nonnegative hours in whole minutes.");
       return;
     }
     const describe = (min, max) => {
       if (min === max) return balance(minutes - min);
       const fit = minutes >= max ? "Fits" : minutes < min ? "Exceeds" : "May fit";
-      return fit + " · " + balance(minutes - max) + " to " + balance(minutes - min);
+      return t(fit) + " · " + balance(minutes - max) + " " + t("to") + " " + balance(minutes - min);
     };
     if (chart) {
       const scale = Math.max(minutes, combinedMax);
@@ -124,14 +127,15 @@ for (const panel of document.querySelectorAll(".demand-limit")) {
     }
     const parts = [describe(known, knownMax)];
     if (known !== combined || knownMax !== combinedMax) {
-      parts[0] += " on known demand";
-      parts.push(describe(combined, combinedMax) + " including approximations");
+      parts[0] += " " + t("on known demand");
+      parts.push(describe(combined, combinedMax) + " " + t("including approximations"));
     }
-    if (panel.dataset.provisional === "yes") parts.push("provisional");
+    if (panel.dataset.provisional === "yes") parts.push(t("provisional"));
     output.classList.toggle("warning", minutes < combinedMax);
     output.textContent = parts.join(" · ");
   };
   input.addEventListener("input", compare);
+  document.addEventListener("reader-language", compare);
   compare();
   panel.hidden = false;
 }
@@ -143,7 +147,7 @@ for (const item of document.querySelectorAll(".local-activity li")) {
   const remaining = item.querySelector(".until");
   const update = () => {
     const minutes = Math.ceil((expires - Date.now()) / 60000);
-    remaining.textContent = minutes > 0 ? minutes + " min left · " : "Expiry reached · ";
+    readerUI.write(remaining, minutes > 0 ? minutes + " min left · " : "Expiry reached · ");
     if (minutes > 0) setTimeout(update, Math.min(30000, expires - Date.now()));
   };
   update();

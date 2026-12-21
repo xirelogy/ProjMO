@@ -41,9 +41,19 @@ Open the [catalog](http://127.0.0.1:8787/) and select a record type or fallback 
 
 The header stays visible as you scroll. Use the ProjMO logo to return to the catalog or **Previews** to open the preview list. On larger screens, column headings stay above long document lists. On short screens, the **Save answers** bar moves to the end of the questions to leave more space for reading.
 
-Use **Theme** in the header to choose **System**, **Light** or **Dark**. System is the default and follows changes to the device setting while you read. Light and Dark keep the selected appearance. To try it, choose Dark, open a document and reload. Switch back to System to follow the device again.
+Open **Options** (the gear in the header) to see the current theme and language. Select either row to open its choices. A checkmark shows the current choice. Select an item to apply it and return to Options. Use the back arrow or Escape to return without changing the setting. Escape from Options closes the menu.
 
-The selector needs JavaScript. Your browser remembers the preference for the reader address, including its port, and shares it across tabs at that address. A different port has its own setting. If browser storage is blocked, the choice applies only to the current page. The preference stays out of the PMO. Images, static diagrams and archived HTML retain their original colors.
+Choose **Options → Theme** to select **System**, **Light** or **Dark**. System is the default and follows changes to the device setting while you read. Light and Dark keep the selected appearance. To try it, choose Dark, open a document and reload. Switch back to System to follow the device again.
+
+### Choose a reader language
+
+Open **Options → Language** to choose **Browser default**, **English**, **简体中文** or **繁體中文**. Browser default uses the first supported language in your browser preferences. Explicit Chinese script preferences take precedence over the region. For example, zh-SG selects Simplified Chinese and zh-HK selects Traditional Chinese. Unsupported languages and missing translations fall back to English.
+
+Switching changes the reader controls, including previews and questions, without reloading the page. Dates and times use your browser time zone. Project labels, status values, Markdown, prompts, choices and replies keep their original wording. Two browser profiles can read the same PMO in different languages. The terminal and MCP interface stay in English.
+
+Theme and language choices need JavaScript. Your browser remembers these preferences for the reader address, including its port, and shares them across tabs at that address. A different port has its own settings. If browser storage is blocked, choices apply only to the current page. Preferences stay out of the PMO. Images, static diagrams and archived HTML retain their original colors.
+
+### Read documents and browse collections
 
 Expand **Reservations** in the catalog to see each purpose and open any target by ID or path. The count is the number of reservations, even if one reservation covers several documents. The catalog shows **Reservations (0)** when none are active. On a reserved document, expand **Reservations** to see the reason, holder and expiry. **Also reserved** links to any other documents covered by the same reservation.
 

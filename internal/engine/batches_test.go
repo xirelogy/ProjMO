@@ -82,7 +82,7 @@ func TestBatchMembers(t *testing.T) {
 	}
 	view := httptest.NewRecorder()
 	web.New(e).Handler("localhost").ServeHTTP(view, httptest.NewRequest("GET", "http://localhost/docs/P-001", nil))
-	for _, want := range []string{"1 task · 0 open · 1 closed", "via P-002", `href="/docs/R-001"`, `data-status="fixed"`} {
+	for _, want := range []string{"1 task · 0 open · 1 closed", "via </span>P-002", `href="/docs/R-001"`, `data-status="fixed"`} {
 		if !strings.Contains(view.Body.String(), want) {
 			t.Fatal(want)
 		}
@@ -139,7 +139,7 @@ func TestBatchListTargets(t *testing.T) {
 	check := func(route string, version, date bool) string {
 		t.Helper()
 		body := show(route)
-		if strings.Contains(body, "<span>Target version</span>") != version || strings.Contains(body, "<span>Target date</span>") != date {
+		if strings.Contains(body, "<span data-ui>Target version</span>") != version || strings.Contains(body, "<span data-ui>Target date</span>") != date {
 			t.Fatalf("%s: expected target version=%v date=%v", route, version, date)
 		}
 		return body

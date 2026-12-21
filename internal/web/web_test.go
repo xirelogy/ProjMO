@@ -93,7 +93,7 @@ func TestBrowser(t *testing.T) {
 	article, rest, _ := strings.Cut(body, "</article>")
 	_, frame, _ := strings.Cut(article, `<div class="document">`)
 	content, history, separate := strings.Cut(frame, "</div>")
-	if !separate || !strings.Contains(content, "Follow-up finding") || !strings.Contains(history, "<h2>Change history</h2>") {
+	if !separate || !strings.Contains(content, "Follow-up finding") || !strings.Contains(history, "<h2 data-ui>Change history</h2>") {
 		t.Fatal("expected a separate document frame before the history")
 	}
 	if !strings.Contains(page, `<script src="/local-time.js" defer></script>`) ||

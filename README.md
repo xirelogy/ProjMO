@@ -19,7 +19,7 @@ From a project directory with a PMO in `./pmo`, run the following commands with 
 "$HOME/.local/bin/projmo" serve --root ./pmo
 ```
 
-Open the [local reader](http://127.0.0.1:8787/). Browse a catalog, search for an ID or choose [Planned today](docs/running.md#planning-views). The reader keeps project documents read-only.
+Open the [local reader](http://127.0.0.1:8787/). Browse a catalog, search for an ID or choose [Planned today](docs/running.md#planning-views). The reader keeps project documents read-only. Choose [Options → Language](docs/running.md#choose-a-reader-language) for English, 简体中文 or 繁體中文.
 
 An agent can also share [temporary previews](docs/previews.md) with diagrams and questions. Save partial answers and return to them through **Previews**. Ask the agent to record decisions in the appropriate document before the preview expires or you stop the reader with Ctrl+C.
 

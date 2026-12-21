@@ -4,6 +4,7 @@
   async function draw(source, svg, index) {
     const image = new Image();
     image.className = "diagram";
+    image.dataset.diagram = "";
     image.alt = "Diagram " + (index + 1);
     const url = URL.createObjectURL(new Blob([svg], {type: "image/svg+xml"}));
     try {
@@ -11,9 +12,10 @@
       await image.decode();
       const details = document.createElement("details");
       const summary = document.createElement("summary");
-      summary.textContent = "Diagram source";
+      readerUI.write(summary, "Diagram source");
       source.replaceWith(image, details);
       details.append(summary, source);
+      readerUI.render(image.parentNode);
     } finally {
       URL.revokeObjectURL(url);
     }
@@ -74,6 +76,7 @@
   }
 
   async function enhance(root) {
+    readerUI.render(root);
     formatLocalTimes(root);
     for (const code of root.querySelectorAll('pre code[class^="language-"]')) {
       const lang = code.className.slice(9);
@@ -84,8 +87,8 @@
   }
 
   function unavailable() {
-    document.title = "Previews · ProjMO";
-    current.textContent = "This preview has expired or was removed.";
+    readerUI.write(document.querySelector("title"), "Previews · ProjMO");
+    readerUI.write(current, "This preview has expired or was removed.");
     current.setAttribute("role", "status");
   }
 

@@ -17,8 +17,9 @@ type planningPage struct {
 }
 
 type kanbanColumn struct {
-	Label string
-	Cards []webItem
+	NoStatus bool
+	Label    string
+	Cards    []webItem
 }
 
 func listPlans(q url.Values) planningPage {
@@ -109,10 +110,11 @@ func (e *Reader) kanban(v *webPage) {
 			return
 		}
 		delete(groups, label)
-		if label == "" {
+		noStatus := label == ""
+		if noStatus {
 			label = "No status"
 		}
-		v.Plans.Columns = append(v.Plans.Columns, kanbanColumn{Label: label, Cards: cards})
+		v.Plans.Columns = append(v.Plans.Columns, kanbanColumn{Label: label, NoStatus: noStatus, Cards: cards})
 	}
 	if v.Type != "" && !v.Batch {
 		seen := map[string]bool{}

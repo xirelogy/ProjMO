@@ -16,6 +16,12 @@ Use `projmo version` to identify your executable. For a managed folder, `projmo 
 
 New PMOs start on **schema 6**. Opening an existing PMO preserves its format. Adding a catalog feature can raise the schema to the minimum shown above. Before changing the format, back up the full PMO and check every client and reader against the target schema. The SQLite schema applies only to the rebuildable cache.
 
+## Unreleased
+
+- Choose English, Simplified Chinese or Traditional Chinese for the [reader and preview controls](docs/running.md#choose-a-reader-language). The header keeps Previews visible and groups theme and language under Options.
+
+These reader changes require no PMO or SQLite format change.
+
 ## 0.1.6
 
 - Added [Markdown questions](docs/previews.md#ask-questions-in-a-preview) to temporary previews. Readers can save partial replies, add free text to a choice and return through **Previews**. Agents retrieve replies with `preview_answers`. Stopping the hosting reader discards the exchange.

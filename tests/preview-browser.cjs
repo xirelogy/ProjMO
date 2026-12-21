@@ -227,6 +227,7 @@ async function checkDiagram(p) {
     await require("./ranges.cjs")({ browser, root, base: server.base, client: a });
     await require("./reader-controls.cjs")({ browser, root, base: server.base, client: a });
     await require("./themes.cjs")({ browser, base: server.base, client: a });
+    await require("./languages.cjs")({ browser, base: server.base, client: a });
     await a.stop();
     await server.stop();
     console.log(

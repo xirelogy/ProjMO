@@ -26,6 +26,8 @@ A preview opened in a background tab waits until the tab is visible to lay out M
 
 Start the [reader](#start-the-reader) before creating questions. Enable JavaScript. Keep the reader running. Closing a tab or reconnecting MCP preserves saved replies, but stopping the reader loses the whole preview, including images and replies.
 
+Use [Options → Language](running.md#choose-a-reader-language) to change the controls while answering. Your selection and unsaved text stay in the form. Changing languages leaves the questions and saved replies unchanged.
+
 Ask the agent to call `preview_create` with the following arguments.
 
 ```json

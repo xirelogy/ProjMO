@@ -43,10 +43,35 @@ module.exports = async function themes({ browser, base, client }) {
   const context = await browser.newContext({ colorScheme: "light" });
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
-  const picker = page.getByRole("combobox", { name: "Theme" });
+  const options = page.getByRole("button", { name: "Options" });
+  const picker = page.locator(".theme [aria-checked=true]");
+  async function select(theme) {
+    await options.click();
+    await page.locator('[data-open="theme"]').click();
+    await page.locator(`.theme button[value="${theme}"]`).click();
+    assert(await page.locator(".theme").isHidden());
+    assert.equal(await page.locator(":focus").getAttribute("data-open"), "theme");
+    assert.equal(
+      await page.locator('[data-open="theme"] small').innerText(),
+      theme[0].toUpperCase() + theme.slice(1),
+    );
+    await page.keyboard.press("Escape");
+    assert(await options.evaluate((button) => button === document.activeElement));
+  }
   const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   await page.goto(base + "/files/tickets/deferred.md");
-  assert.equal(await picker.inputValue(), "system");
+  assert.equal(await picker.getAttribute("value"), "system");
+  await select("system");
+  await options.click();
+  await page.locator('[data-open="theme"]').click();
+  await page.keyboard.press("ArrowDown");
+  assert.equal(await page.locator(":focus").getAttribute("value"), "light");
+  assert.equal(await picker.getAttribute("value"), "system");
+  await page.keyboard.press("Enter");
+  assert.equal(await picker.getAttribute("value"), "light");
+  assert.equal(await page.locator(":focus").getAttribute("data-open"), "theme");
+  await page.keyboard.press("Escape");
+  await select("system");
   const light = await background();
   await page.emulateMedia({ colorScheme: "dark" });
   const dark = await background();
@@ -58,12 +83,15 @@ module.exports = async function themes({ browser, base, client }) {
   await other.goto(base);
   for (const theme of ["dark", "light"]) {
     const expected = theme === "light" ? light : dark;
-    await picker.selectOption(theme);
-    await other.waitForFunction((v) => document.querySelector(".theme select").value === v, theme);
+    await select(theme);
+    await other.waitForFunction(
+      (v) => document.querySelector(".theme [aria-checked=true]").value === v,
+      theme,
+    );
     await page.emulateMedia({ colorScheme: theme });
     await page.emulateMedia({ colorScheme: theme === "dark" ? "light" : "dark" });
     await page.reload();
-    assert.equal(await picker.inputValue(), theme);
+    assert.equal(await picker.getAttribute("value"), theme);
     assert.equal(await background(), expected);
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 820 });
@@ -78,12 +106,20 @@ module.exports = async function themes({ browser, base, client }) {
       ]) {
         await page.goto(url);
         if (url === preview.url) await page.locator("img.diagram").waitFor();
-        assert.equal(await picker.inputValue(), theme);
+        assert.equal(await picker.getAttribute("value"), theme);
         assert.equal(await background(), expected);
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), url);
         await contrast(page);
-        await picker.focus();
-        await page.keyboard.press("Shift+Tab");
+        await options.focus();
+        await page.keyboard.press("Enter");
+        await page.locator("#options").waitFor();
+        await page.locator('[data-open="theme"]:focus').waitFor();
+        await contrast(page);
+        await page.keyboard.press("ArrowRight");
+        assert(await picker.evaluate((el) => el === document.activeElement));
+        await contrast(page);
+        await page.keyboard.press("ArrowLeft");
+        await page.keyboard.press("Escape");
         assert.equal(
           await page.locator(":focus").evaluate((el) => getComputedStyle(el).outlineStyle),
           "solid",
@@ -92,7 +128,7 @@ module.exports = async function themes({ browser, base, client }) {
     }
   }
   await page.locator("textarea").fill("Draft remains");
-  await picker.selectOption("system");
+  await select("system");
   assert.equal(await background(), dark);
   await page.emulateMedia({ colorScheme: "light" });
   assert.equal(await background(), light);
@@ -107,7 +143,7 @@ module.exports = async function themes({ browser, base, client }) {
     });
   });
   await page.reload();
-  await picker.selectOption("dark");
+  await select("dark");
   assert.equal(await background(), dark);
   await context.close();
   await client.call("preview_remove", { id: preview.id });

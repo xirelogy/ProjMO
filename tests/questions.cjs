@@ -102,7 +102,7 @@ module.exports = async function questions({ browser, client, serve, body, a, bas
     assert.equal(page.url(), p.url);
     await page.locator(".question").first().waitFor();
     assert.equal(await page.locator("textarea").count(), 2);
-    assert.equal(await page.locator("input:checked").count(), 0);
+    assert.equal(await page.locator(".question input:checked").count(), 0);
     assert.equal(await page.locator(".question table").count(), 2);
     await page.locator("img.diagram").waitFor();
     assert(await page.locator(".hljs-keyword").count());

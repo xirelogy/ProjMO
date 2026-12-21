@@ -6,8 +6,7 @@
   function apply(value) {
     const theme = value === "light" || value === "dark" ? value : "system";
     root.dataset.theme = theme;
-    const picker = document.querySelector("header .theme select");
-    if (picker) picker.value = theme;
+    document.dispatchEvent(new Event("reader-theme"));
   }
 
   function restore() {
@@ -20,9 +19,10 @@
   }
   restore();
   document.addEventListener("DOMContentLoaded", () => {
-    const picker = document.querySelector("header .theme select");
-    picker.value = root.dataset.theme;
-    picker.addEventListener("change", () => {
+    const panel = document.getElementById("options");
+    restore();
+    panel.querySelector(".theme").addEventListener("click", ({ target: picker }) => {
+      if (!picker.matches("button[value]")) return;
       apply(picker.value);
       try {
         if (picker.value === "system") localStorage.removeItem(key);

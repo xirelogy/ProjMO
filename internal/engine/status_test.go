@@ -177,7 +177,7 @@ func TestCategoryNavigation(t *testing.T) {
 	if getPage("/refresh"+second, "", 302) != second {
 		t.Fatal("refresh lost page")
 	}
-	check(getPage("/files/jobs/a/task-29.md", second, 200), second, "<dt>Status</dt><dd><span class=\"status\"", "data-status=\"pending\">pending</span>", "<dt>Category</dt><dd>open")
+	check(getPage("/files/jobs/a/task-29.md", second, 200), second, "<dt data-ui>Status</dt><dd><span class=\"status\"", "data-status=\"pending\">pending</span>", "<dt data-ui>Category</dt><dd data-ui>open")
 	check(getPage("/catalog/job/category/open/view/folders", "", 200), "28 files", "/catalog/job/category/open/folders/a")
 	check(getPage("/catalog/job/category/open/folders/a", "", 200), "Open <b>28", "Closed <b>1", "All <b>29")
 	filtered := "/catalog/job/category/open/status/deferred/search/Needle/folders/a"
