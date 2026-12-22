@@ -6,6 +6,7 @@ Use `projmo version` to identify your executable. For a managed folder, `projmo 
 
 | Release | Release date | PMO schemas supported | SQLite schema | What changes the PMO format |
 | --- | --- | --- | --- | --- |
+| [0.1.9](#019) | 2026-12-22 | 1–7 | 2 | No change |
 | [0.1.8](#018) | 2026-12-21 | 1–7 | 2 | No change |
 | [0.1.7](#017) | 2026-12-20 | 1–7 | 2 | No change |
 | [0.1.6](#016) | 2026-12-19 | 1–7 | 2 | No change |
@@ -18,13 +19,15 @@ Use `projmo version` to identify your executable. For a managed folder, `projmo 
 
 New PMOs start on **schema 6**. Opening an existing PMO preserves its format. Adding a catalog feature can raise the schema to the minimum shown above. Before changing the format, back up the full PMO and check every client and reader against the target schema. The SQLite schema applies only to the rebuildable cache.
 
-## Unreleased
+## 0.1.9
 
 - [Markdown files and numbered records](docs/running.md#file-previews) render Mermaid diagrams offline with expandable source.
 - [Markdown previews and questions](docs/previews.md) open HTTP and HTTPS links in a new tab and keep heading links local.
 - The [effort breakdown](docs/running.md) aligns task statuses in their own column and keeps each badge beside its task on small screens.
 - Recursive catalog lists show both **Entire catalog** and **By folder** with a checkmark on the current scope.
 - Switching batch members between List and Kanban keeps the document open and preserves expanded contributions.
+
+Upgrading from 0.1.8 requires no PMO or SQLite conversion. Save any decisions from temporary previews before restarting the reader.
 
 ## 0.1.8
 
