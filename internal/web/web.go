@@ -149,12 +149,24 @@ func (e *Reader) Serve(args []string) error {
 	return srv.Serve(ln)
 }
 
+func readerPolicy(diagrams, day bool) string {
+	policy := "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; img-src 'self'"
+	if diagrams {
+		// Only diagram pages need the sandboxed frame and its static images.
+		policy += " blob:; frame-src 'self'"
+	}
+	if day {
+		policy += "; connect-src 'self'"
+	}
+	return policy
+}
+
 func (e *Reader) Handler(host string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Referrer-Policy", "same-origin")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
-		w.Header().Set("Content-Security-Policy", "default-src 'none'; img-src 'self'; script-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+		w.Header().Set("Content-Security-Policy", readerPolicy(false, false))
 		if r.Host != host {
 			http.Error(w, "Invalid host", http.StatusForbidden)
 			return
@@ -232,8 +244,6 @@ func (e *Reader) Handler(host string) http.Handler {
 				} else if _, err := time.Parse(time.DateOnly, page.Day); err != nil {
 					return nil, errNotFound
 				}
-				policy := w.Header().Get("Content-Security-Policy")
-				w.Header().Set("Content-Security-Policy", policy+"; connect-src 'self'")
 			}
 			return nil, e.fillPage(&page, q)
 		})
@@ -254,6 +264,7 @@ func (e *Reader) Handler(host string) http.Handler {
 			http.Error(w, "Could not load the PMO. Check the server log.", 500)
 			return
 		}
+		w.Header().Set("Content-Security-Policy", readerPolicy(page.HasMermaid, page.Day != ""))
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Write(out.Bytes())
 	})
@@ -411,6 +422,7 @@ func (e *Reader) activity(path string) localActivity {
 type webPage struct {
 	Styles                                                                    statusStyles
 	TableTones                                                                string
+	HasMermaid                                                                bool
 	Activity                                                                  localActivity
 	Priority                                                                  int64
 	CanSortPriority, CanSortID                                                bool
@@ -796,6 +808,10 @@ func (e *Reader) markdownFragment(v *webPage, src []byte, prefix string) error {
 			return ast.WalkContinue, nil
 		}
 		switch t := n.(type) {
+		case *ast.FencedCodeBlock:
+			if bytes.Equal(t.Language(src), []byte("mermaid")) {
+				v.HasMermaid = true
+			}
 		case *ast.Heading:
 			name := string(t.Text(src))
 			id := prefix + document.Slug(name)

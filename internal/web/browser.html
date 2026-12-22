@@ -6,6 +6,7 @@
 <script src="/reader.js" defer></script>
 <title{{if and .Preview (not .Preview.Item.ID)}} data-ui{{end}}>{{if .Preview}}{{if .Preview.Item.ID}}{{.Preview.Item.Title}}{{else}}Previews{{end}} · {{else if .Selected.Title}}{{.Selected.Title}} · {{else if .Selected.Path}}{{basename .Selected.Path}} · {{end}}{{displayName}}</title>
 {{if or .Selected.Path .Preview .Day .Activity.Entries}}<script src="/local-time.js" defer></script>{{end}}
+{{if or .HasMermaid (and .Preview .Preview.Item.ID)}}<script src="/previews/static/diagrams.js" defer></script>{{end}}
 {{if and .Preview .Preview.Item.ID}}<script src="/previews/static/highlight.js" defer></script>{{if .Preview.Interactive}}<script src="/previews/static/questions.js" defer></script>{{end}}<script src="/previews/static/preview.js" defer></script>{{end}}
 <script src="/theme.js"></script>
 <script src="/language.js"></script>

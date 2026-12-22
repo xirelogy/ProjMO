@@ -113,3 +113,82 @@ module.exports = async function previewDiagrams({ browser, client }) {
   }
   console.log("PASS background diagrams, label separation, SVG measurement retries and fallback");
 };
+
+async function documentDiagrams({ browser, client, serve, root }) {
+  const fs = require("node:fs");
+  fs.mkdirSync(root);
+  const agent = await client(root);
+  await agent.call("catalog", {
+    action: "add", kind: "type", key: "note",
+    definition: { root: "notes/", id: { prefix: "NT", digits: 2 } },
+  });
+  await agent.call("catalog", {
+    action: "add", kind: "fallback", key: "guides", definition: { root: "guides/" },
+  });
+  fs.mkdirSync(root + "/guides");
+  const note = await agent.call("reserve_id", {
+    type: "note", title: "Diagram", request_id: "diagram-note",
+  });
+  fs.mkdirSync(root + "/notes", { recursive: true });
+  const source = [
+    prompt,
+    "~~~mermaid\nnot valid\n~~~",
+    '~~~mermaid\nflowchart LR\n A --> B\n click A "https://example.invalid/"\n~~~',
+    "~~~mermaid\nsequenceDiagram\n Alice->>Bob: Hello\n~~~",
+    "~~~text\nflowchart LR\n A --> B\n~~~",
+  ].join("\n\n");
+  fs.writeFileSync(root + "/" + note.path, note.template + "\n\n" + prompt);
+  fs.writeFileSync(root + "/guides/guide.md", "# Guide\n\n" + source);
+  await agent.call("report_changes", {
+    request_id: "diagram-fixture", reason: "Check Markdown document diagrams",
+    changes: [{ path: note.path, reservation: note.reservation }, { path: "guides/guide.md" }],
+  });
+  await agent.stop();
+  const server = await serve("0", root);
+  const errors = [];
+  const context = await browser.newContext();
+  context.setDefaultTimeout(8000);
+  await context.route("**/*", route => {
+    if (route.request().url().startsWith(server.base + "/")) return route.continue();
+    errors.push(route.request().url());
+    return route.abort();
+  });
+  const file = server.base + "/files/guides/guide.md";
+  const page = await context.newPage();
+  page.on("pageerror", error => errors.push(error.message));
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto(file);
+  const images = page.locator("article img.diagram");
+  await images.nth(1).waitFor();
+  assert.equal(await images.count(), 2);
+  assert(await images.evaluateAll(nodes => nodes.every(img => img.naturalWidth && img.naturalHeight)));
+  assert.equal(await page.locator("pre code.language-mermaid:visible").count(), 2);
+  assert.equal(await page.locator("code.language-text:visible").count(), 1);
+  assert.equal(await page.locator("article svg,article a,iframe.diagram-renderer").count(), 0);
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.getByText("Diagram source", { exact: true }).first().click();
+  assert.match(await page.locator("details[open] code").innerText(), /Your draft/);
+  assert.equal((await page.reload()).status(), 200);
+  await images.nth(1).waitFor();
+  await page.close();
+
+  const record = await context.newPage();
+  record.on("pageerror", error => errors.push(error.message));
+  await record.addInitScript(simulateBackground, "temporary");
+  await record.goto(server.base + "/docs/" + note.id);
+  assert.equal(await record.locator("img.diagram,iframe.diagram-renderer").count(), 0);
+  await record.evaluate(() => window.showTab());
+  await checkLayout(record);
+  assert.deepEqual(errors, []);
+  await context.close();
+
+  const plain = await browser.newPage({ javaScriptEnabled: false });
+  await plain.goto(file);
+  assert.equal(await plain.locator("pre code.language-mermaid:visible").count(), 4);
+  assert.equal(await plain.locator("img.diagram").count(), 0);
+  await plain.close();
+  await server.stop();
+  console.log("PASS offline document diagrams, multiple blocks, fallback, background tabs and no JavaScript");
+}
+
+module.exports.documentDiagrams = documentDiagrams;

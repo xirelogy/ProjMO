@@ -192,7 +192,16 @@ For outstanding work, **Planning demand** separates known hours from [approximat
 
 ## File previews
 
-The reader renders Markdown as HTML, including headings, tables, task lists, fenced code, block quotes and relative links. Indexed PNG, JPEG, WebP and GIF images can appear inline. Remote images and embedded raw HTML are disabled. Open an individual file to see the views below.
+The reader renders Markdown as HTML, including headings, tables, task lists, fenced code, block quotes and relative links. Indexed PNG, JPEG, WebP and GIF images can appear inline. Remote images and embedded raw HTML are disabled.
+
+To display a diagram in a Markdown file or numbered record, use a fenced `mermaid` block.
+
+```mermaid
+flowchart LR
+  Draft --> Review --> Publish
+```
+
+With JavaScript enabled, the reader renders a static image offline. Expand **Diagram source** to read the original code. A background tab waits until you open it to lay out the diagram. If JavaScript is off or the diagram cannot render, the source stays visible. As in [temporary previews](previews.md), omit configuration directives, links and actions from diagrams.
 
 | File | Behavior |
 | --- | --- |

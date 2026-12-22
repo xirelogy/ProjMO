@@ -227,3 +227,28 @@ func TestCatalogNavigationAndMarkdown(t *testing.T) {
 		get("images/"+bad, 404)
 	}
 }
+
+func TestDocumentDiagramPolicy(t *testing.T) {
+	root := testutil.Fixture(t)
+	testutil.Put(t, root, "diagram.md", "# Drawing\n\n~~~mermaid\nflowchart LR\n A --> B\n~~~")
+	testutil.Put(t, root, "notes.md", "# Mermaid\n\n~~~text\nmermaid\n~~~")
+	handler := New(testutil.Engine(t, root)).Handler("localhost")
+	for _, tc := range []struct {
+		path    string
+		diagram bool
+	}{
+		{"/files/diagram.md", true},
+		{"/files/notes.md", false},
+		{"/all", false},
+	} {
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, httptest.NewRequest("GET", "http://localhost"+tc.path, nil))
+		body := w.Body.String()
+		policy := w.Header().Get("Content-Security-Policy")
+		if w.Code != http.StatusOK || strings.Contains(body, `src="/previews/static/diagrams.js"`) != tc.diagram ||
+			strings.Contains(body, `src="/previews/static/preview.js"`) || strings.Contains(policy, "connect-src") ||
+			strings.Contains(policy, "frame-src 'self'") != tc.diagram || strings.Contains(policy, "blob:") != tc.diagram {
+			t.Errorf("%s: status %d, unexpected diagram assets or permissions %s", tc.path, w.Code, policy)
+		}
+	}
+}

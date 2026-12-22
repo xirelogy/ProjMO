@@ -27,8 +27,7 @@ type previewPage struct {
 }
 
 func (e *Reader) servePreview(w http.ResponseWriter, r *http.Request) {
-	// The ordinary reader remains read-only. This page additionally polls
-	// the same origin and delegates diagram layout to an isolated frame.
+	// Previews can poll the same origin and render diagrams on later updates.
 	previewPolicy(w)
 	if strings.HasPrefix(r.URL.Path, "/previews/static/") {
 		servePreviewStatic(w, r)
@@ -111,7 +110,7 @@ func servePreviewStatic(w http.ResponseWriter, r *http.Request) {
 		// Even a direct visit runs the renderer without same-origin privileges.
 		w.Header().Set("Content-Security-Policy", "sandbox allow-scripts; default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'")
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	case "questions.js", "preview.js", "diagram.js", "mermaid.js", "highlight.js":
+	case "questions.js", "preview.js", "diagrams.js", "diagram.js", "mermaid.js", "highlight.js":
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 	case "mermaid.LICENSE", "highlight.LICENSE":
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")

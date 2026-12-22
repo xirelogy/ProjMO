@@ -84,6 +84,7 @@ async function checkDiagram(p) {
   try {
     browser = await chromium.launch({ executablePath: process.env.CHROMIUM || "/usr/bin/chromium" });
     await require("./status-colors.cjs")({ browser, client, serve, root: tmp + "/badges" });
+    await require("./preview-diagrams.cjs").documentDiagrams({ browser, client, serve, root: tmp + "/documents" });
     let a = await client();
     const body = {
       title: "How a reservation works",
