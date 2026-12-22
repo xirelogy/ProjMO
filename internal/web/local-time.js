@@ -37,6 +37,44 @@ for (const table of register?.querySelectorAll("table:not(.contributions)") ?? [
   }
 }
 
+// The batch links also work as ordinary navigation. On a local switch,
+// keep the rest of the document (including expanded effort details) intact.
+function showMemberView() {
+  const members = document.querySelector(".members");
+  if (!members) return;
+  const links = members.querySelectorAll(".views a");
+  const selected = Array.from(links).find(link => link.pathname === location.pathname);
+  if (!selected) return;
+  const board = selected === links[1];
+  for (const link of links) {
+    if (link === selected) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  members.querySelector(".member-list").hidden = board;
+  members.querySelector(".member-board").hidden = !board;
+  members.querySelector(".grouping").hidden = !board;
+  members.querySelector(".today-filter").href = selected.dataset.today;
+  document.querySelector(".bar a").href = selected.href;
+}
+
+if (document.querySelector(".members")) {
+  // Planned today can replace the entire section after a time zone change.
+  document.addEventListener("click", event => {
+    const link = event.target.closest(".members .views a");
+    if (!link || event.defaultPrevented || event.button !== 0 ||
+        event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (link.pathname === location.pathname) return;
+    const top = link.getBoundingClientRect().top;
+    history.pushState(null, "", link.href);
+    showMemberView();
+    link.focus({ preventScroll: true });
+    // A wrapped toolbar or a shorter board can move the selector.
+    window.scrollBy(0, link.getBoundingClientRect().top - top);
+  });
+  window.addEventListener("popstate", showMemberView);
+}
+
 // Calendar days are local to the reader. Recompute at midnight and on return
 // from a sleeping tab, including after crossing a time zone.
 let results = document.querySelector("[data-day]");
@@ -69,6 +107,7 @@ if (results) {
         formatLocalTimes(updated);
         results.replaceWith(updated);
         results = updated;
+        showMemberView();
       } catch {
         if (pending !== date) return;
         const warning = document.createElement("p");

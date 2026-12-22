@@ -235,6 +235,7 @@ async function checkDiagram(p) {
     await require("./themes.cjs")({ browser, base: server.base, client: a });
     await require("./languages.cjs")({ browser, base: server.base, client: a });
     await require("./tables.cjs")({ browser, root, base: server.base, client: a });
+    await require("./batch-views.cjs")({ browser, root, base: server.base, client: a });
     await require("./reader-layout.cjs")({ browser, root, base: server.base, client: a });
     await a.stop();
     await server.stop();

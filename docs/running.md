@@ -90,6 +90,8 @@ A batch catalog shows **Target version** and **Target date** alongside **Documen
 
 The reader shows **Batch members** above change history for a [batch](catalog.md#delivery-batches). Follow links to individual tasks or sub-batches. Each badge shows the latest accepted status, including when a task has reopened since delivery. Changed and missing files are flagged. Open and closed counts cover distinct task IDs across the plan and exclude the batch records themselves. **Member of** in the sidebar links back to direct parents.
 
+In **Batch members**, choose **List** or **Kanban** to switch in place. Expanded contributions stay open. The address and **Permalink** follow the selected view, so you can bookmark it or use Back and Forward. With JavaScript disabled, the same links open the selected view on a new page.
+
 Numbered catalogs show the highest ID first. For example, RSK-100 comes before RSK-99 even with a two-digit numbering rule. The number indicates sequence only. To change the order, choose **ID descending**, **ID ascending** or **Path ascending** and select **Apply**. You can set a status at the same time. The list address preserves the selection across pages, Refresh and the document breadcrumb. In either ID order, records with missing or invalid IDs come last and ties use ascending relative path.
 
 In List, unnumbered catalogs, containers and **All files** default to ascending relative path. Text searches put titles that equal or start with the search phrase first. Within each group, results sort by relevance, then by path. **Clear filters** restores the selected list order.

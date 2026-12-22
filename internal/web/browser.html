@@ -302,6 +302,7 @@ a.plan-card:hover,a.plan-card:focus-visible{border-color:var(--accent);text-deco
 .item .effort,.plan-card .effort{color:var(--prose);font-size:12px}
 .view-choice{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px}
 .members .view-choice{margin-bottom:16px}
+.members .grouping[hidden]{display:none}
 .view-choice .views,.view-choice .grouping{margin:0}
 a.today-filter{display:inline-flex;gap:7px;align-items:center;border:1px solid var(--control);border-radius:20px;padding:6px 13px;background:var(--paper);font-weight:600;text-decoration:none}
 .today-filter:hover,.today-filter[aria-current]{background:var(--mint);border-color:var(--accent)}
@@ -512,7 +513,8 @@ header>:focus-visible{outline-color:#81f5cf}
 <small data-ui>{{if .Day}}<span data-ui>{{len .Members}} planned · </span>{{end}}{{.TaskCount}} {{if eq .TaskCount 1}}task{{else}}tasks{{end}} · {{.OpenTasks}} open · {{.ClosedTasks}} closed{{with .UnclassifiedTasks}}<span data-ui> · {{.}} unclassified</span>{{end}}</small></div>
 {{if ne .State "accepted"}}<p data-ui>Showing the last accepted membership.</p>{{end}}
 {{template "views" .}}
-{{if .Plans.View}}{{template "planning" .}}{{else}}
+<div class="member-board"{{if not .Plans.View}} hidden{{end}}>{{template "planning" .}}</div>
+<div class="member-list"{{if .Plans.View}} hidden{{end}}>
 {{range .Members}}
 <div class="member{{if .Depth}} nested{{end}}">
 <div>{{template "priority" .Priority}}{{if eq .State "missing"}}{{.ID}} · {{.Title}}{{else}}<a href="/docs/{{.ID}}">{{if .Title}}{{.Title}}{{else}}{{.ID}}{{end}}</a>{{end}}
@@ -521,7 +523,7 @@ header>:focus-visible{outline-color:#81f5cf}
 {{if .Status}}{{template "status" ($.Styles.Badge .Type .Status .Category)}}{{else}}<span>—</span>{{end}}
 </div>
 {{else}}<small data-ui>{{if .Day}}{{template "no-plans"}}{{else}}No members assigned.{{end}}</small>{{end}}
-{{end}}
+</div>
 </section>
 {{end}}
 </div>
@@ -581,11 +583,11 @@ header>:focus-visible{outline-color:#81f5cf}
 {{define "views"}}
 <div class="view-choice">
 <nav aria-label="View" class="views">
-<a href="{{.Plans.ListURL}}" {{if not .Plans.View}}aria-current="page"{{end}} data-ui>List</a>
-<a href="{{.Plans.KanbanURL}}" {{if .Plans.View}}aria-current="page"{{end}} data-ui>Kanban</a>
+<a href="{{.Plans.ListURL}}" {{if .Batch}}data-today="{{.Plans.ListTodayURL}}" {{end}}{{if not .Plans.View}}aria-current="page"{{end}} data-ui>List</a>
+<a href="{{.Plans.KanbanURL}}" {{if .Batch}}data-today="{{.Plans.KanbanTodayURL}}" {{end}}{{if .Plans.View}}aria-current="page"{{end}} data-ui>Kanban</a>
 </nav>
-{{if .Plans.View}}
-<nav aria-label="Group cards" class="grouping">
+{{if or .Batch .Plans.View}}
+<nav aria-label="Group cards" class="grouping"{{if not .Plans.View}} hidden{{end}}>
 <a href="{{.Plans.WorkflowURL}}" {{if .Plans.Workflow}}aria-current="page"{{end}} data-ui>Workflow</a>
 <a href="{{.Plans.StatusURL}}" {{if not .Plans.Workflow}}aria-current="page"{{end}} data-ui>By status</a>
 </nav>

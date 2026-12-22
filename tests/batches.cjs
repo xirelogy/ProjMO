@@ -66,10 +66,10 @@ module.exports = async function checkBatches({ browser, root, base, client }) {
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await delivery.click();
     const section = page.getByRole("region", { name: "Batch members" });
-    assert.deepEqual(await section.locator(".status").allTextContents(), ["pending", "resolved"]);
+    assert.deepEqual(await section.locator(".member .status").allTextContents(), ["pending", "resolved"]);
     assert.match(await section.innerText(), /1 task · 0 open · 1 closed/);
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    await section.getByText(/Restore missing attachments/).click();
+    await section.getByRole("link", { name: /Restore missing attachments/ }).click();
     assert.equal(page.url(), base + "/docs/" + task.id);
     await page.locator("aside section").filter({ hasText: "Member of" }).getByText(/Verification/).click();
     assert.equal(page.url(), base + "/docs/" + child.id);

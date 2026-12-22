@@ -15,6 +15,7 @@ import (
 type planningPage struct {
 	View, ListURL, KanbanURL, TodayURL string
 	WorkflowURL, StatusURL             string
+	ListTodayURL, KanbanTodayURL       string
 	Workflow                           bool
 	Columns                            []kanbanColumn
 }
@@ -80,29 +81,30 @@ func (e *Reader) memberPlans(v *webPage, view string) {
 			v.UnclassifiedTasks++
 		}
 	}
-	v.Permalink = base
-	if isBoard(view) {
-		v.Permalink += "/view/" + view
-		toggle += "/view/" + view
-	}
+	// A batch serves both presentations. Keep the link targets usable
+	// without scripting and preserve the requested board grouping.
+	suffix := "/view/" + cmp.Or(view, "kanban")
 	v.Plans = planningPage{
-		View: view, ListURL: base, KanbanURL: base + "/view/" + cmp.Or(view, "kanban"), TodayURL: toggle,
+		View: view, ListURL: base, KanbanURL: base + suffix,
+		ListTodayURL: toggle, KanbanTodayURL: toggle + suffix,
 		WorkflowURL: base + "/view/workflow", StatusURL: base + "/view/status",
 	}
+	v.Permalink, v.Plans.TodayURL = base, toggle
 	if isBoard(view) {
-		for _, m := range v.Members {
-			if !m.Repeated && (!m.Batch || v.Day != "") {
-				e.addPlanningItem(v, e.Accepted[m.Path], m.State)
-			}
-		}
-		// Sort only the board projection. Keep the authored membership intact.
-		slices.SortFunc(v.Items, func(a, b webItem) int {
-			x := e.Sequence(e.Accepted[a.Path])
-			y := e.Sequence(e.Accepted[b.Path])
-			return cmp.Or(x.Compare(y, true), strings.Compare(a.Path, b.Path))
-		})
-		e.kanban(v)
+		v.Permalink, v.Plans.TodayURL = v.Plans.KanbanURL, v.Plans.KanbanTodayURL
 	}
+	for _, m := range v.Members {
+		if !m.Repeated && (!m.Batch || v.Day != "") {
+			e.addPlanningItem(v, e.Accepted[m.Path], m.State)
+		}
+	}
+	// Sort only the board projection. Keep the authored membership intact.
+	slices.SortFunc(v.Items, func(a, b webItem) int {
+		x := e.Sequence(e.Accepted[a.Path])
+		y := e.Sequence(e.Accepted[b.Path])
+		return cmp.Or(x.Compare(y, true), strings.Compare(a.Path, b.Path))
+	})
+	e.kanban(v)
 }
 
 func (e *Reader) addPlanningItem(v *webPage, d document.Doc, state string) {
