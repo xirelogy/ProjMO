@@ -426,7 +426,8 @@ type webPage struct {
 	Categories                                                                []categoryLink
 	SelectedBadge                                                             statusBadge
 	Category, FormURL                                                         string
-	ToggleURL, ToggleLabel, RootURL                                           string
+	FlatURL, FoldersURL, RootURL                                              string
+	ByFolder                                                                  bool
 	Crumbs                                                                    []webItem
 	FileText, ImageURL, DownloadURL, RenderedURL                              string
 	HasSource                                                                 bool

@@ -32,6 +32,7 @@ module.exports = async function checkPlanning({ browser, root, base, client }) {
     await page.clock.install({ time: new Date("2027-03-11T07:59:00Z") });
     // All files must use the workflow even when search hides other types.
     await page.goto(base + "/all/search/Ticket/view/kanban");
+    assert.equal(await page.locator(".scopes").count(), 0);
     const workflow = ["Backlog", "Ready", "In Progress", "Verification", "Done", "Deferred"];
     assert.deepEqual(await page.locator(".lane h3 span").allTextContents(), workflow);
     await page.getByRole("link", {name: "By status", exact: true}).click();

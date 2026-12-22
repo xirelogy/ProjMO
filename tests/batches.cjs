@@ -34,7 +34,20 @@ module.exports = async function checkBatches({ browser, root, base, client }) {
   for (const width of [1280, 390]) {
     const page = await browser.newPage({ viewport: { width, height: 850 } });
     page.setDefaultTimeout(5000);
+    const scope = page.getByRole("navigation", { name: "Scope" });
+    const filtered = base + "/catalog/wave/status/pending/sort/id-asc";
+    await page.goto(filtered);
+    assert.equal(await page.getByText("Scope", { exact: true }).count(), 0);
+    await scope.getByText("By folder").click();
+    assert.equal(page.url(), filtered + "/view/folders");
+    await scope.getByText("Entire catalog").click();
+    assert.equal(page.url(), filtered + "/view/flat");
     await page.goto(base + "/catalog/wave");
+    assert.equal(await scope.locator("[aria-current]").innerText(), "Entire catalog");
+    await scope.getByText("By folder").click();
+    assert.equal(await scope.locator("[aria-current]").innerText(), "By folder");
+    assert.equal(await page.locator(".row.item").count(), 2);
+    await scope.getByText("Entire catalog").click();
     const columns = page.locator(".listing .labels span");
     assert.deepEqual(await columns.allTextContents(), ["Document", "Status", "Target version", "Target date"]);
     const delivery = page.locator('a.row[href="/docs/' + parent.id + '"]');

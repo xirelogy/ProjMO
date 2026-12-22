@@ -94,7 +94,7 @@ Numbered catalogs show the highest ID first. For example, RSK-100 comes before R
 
 In List, unnumbered catalogs, containers and **All files** default to ascending relative path. Text searches put titles that equal or start with the search phrase first. Within each group, results sort by relevance, then by path. **Clear filters** restores the selected list order.
 
-For recursive roots, choose **Browse folders** or **Flat list**. Nested unnumbered types and fallbacks start in folder view. Numbered types start flat. Folder counts reflect matching descendants. Use the breadcrumb to return to an ancestor or the originating list. Switching to a flat list searches the entire catalog with the current filters.
+In List, recursive catalogs offer two choices near **Refresh**. **Entire catalog** lists matching documents at every level. **By folder** shows one level at a time, with folder counts for matching descendants. A checkmark identifies the current choice. Use the breadcrumb to return to a parent folder. Choosing Entire catalog from a subfolder returns to the root with your filters and sort order. Numbered types default to **Entire catalog**. Unnumbered types and fallbacks with nested content default to **By folder**.
 
 Choose **Refresh** on the catalog or a list to rescan the PMO from disk, including files whose size and timestamp stayed the same. The browser keeps the applied filters and page. This can take longer on large folders. Refresh leaves unreported changes pending.
 

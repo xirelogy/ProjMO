@@ -237,14 +237,15 @@ func (e *Reader) folderNavigation(v *webPage, q url.Values) string {
 	target.Del("offset")
 	if !folders {
 		target.Set("view", "folders")
-		v.ToggleURL, v.ToggleLabel = listPath(target), "Browse folders"
+		v.FlatURL, v.FoldersURL = listPath(q), listPath(target)
 		return ""
 	}
 	if plan {
 		v.RootURL = listPath(target)
 	} else {
 		target.Set("view", "flat")
-		v.ToggleURL, v.ToggleLabel = listPath(target), "Flat list"
+		v.ByFolder = true
+		v.FlatURL, v.FoldersURL = listPath(target), listPath(q)
 		target.Set("view", "folders")
 		v.RootURL = listPath(target)
 		target.Del("view")

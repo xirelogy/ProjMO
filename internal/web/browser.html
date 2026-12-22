@@ -191,10 +191,20 @@ main{padding-top:24px}.row.item{display:flex;flex-wrap:wrap;font-size:12px}
 .item>div{width:100%}.card{padding:16px}.card svg{width:35px;height:35px}
 form input[type=search]{flex-basis:100%}form select{flex:1 1 auto}.count{gap:10px}
 }
-.views,.grouping{display:flex;flex-wrap:wrap;gap:4px;padding:4px;background:var(--track);border-radius:10px;width:fit-content;max-width:100%;font-size:14px;margin:0 0 20px}
-.views a,.grouping a{padding:7px 13px;color:var(--prose);border-radius:7px;font-weight:600;text-decoration:none;line-height:1.5}
-.views a:hover,.grouping a:hover{background:var(--wash)}
-.views a[aria-current],.grouping a[aria-current]{background:var(--paper);color:var(--accent);box-shadow:0 1px 4px #142e3120}
+.views,.grouping,.scopes{display:flex;flex-wrap:wrap;gap:4px;padding:4px;background:var(--track);border-radius:10px;width:fit-content;max-width:100%;font-size:14px;margin:0 0 20px}
+.views a,.grouping a,.scopes a{padding:7px 13px;color:var(--prose);border-radius:7px;font-weight:600;text-decoration:none;line-height:1.5}
+.views a:hover,.grouping a:hover,.scopes a:hover{background:var(--wash)}
+.views a[aria-current],.grouping a[aria-current],.scopes a[aria-current]{background:var(--paper);color:var(--accent);box-shadow:0 1px 4px #142e3120}
+.catalog-title h1{margin-right:auto}
+.catalog-title form,.scopes{margin:0}
+.scopes a{display:flex;align-items:center;gap:6px}
+.scopes svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.scopes [aria-current] svg{display:none}
+.scopes [aria-current]::before{content:"";width:12px;height:6px;border-left:2px solid;border-bottom:2px solid;transform:translate(1px,-2px) rotate(-45deg);margin-right:4px}
+@media(max-width:720px){
+.scopes{order:1}
+.catalog-title h1{font-size:22px}
+}
 .home-views{display:flex;gap:18px;align-items:center;margin:0 0 24px;font-weight:600}
 /* Standalone boards share the viewport with the actual (possibly wrapped)
    controls. Boards embedded in batch documents keep their own height cap. */
@@ -300,7 +310,7 @@ a.today-filter{display:inline-flex;gap:7px;align-items:center;border:1px solid v
 .view-tools{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
 .view-tools nav{margin:0}
 @media(max-width:720px){
-.views a,.grouping a{padding:6px 8px;font-size:13px}.headline .actions{flex-wrap:wrap}
+.views a,.grouping a,.scopes a{padding:6px 8px;font-size:13px}.headline .actions{flex-wrap:wrap}
 .kanban .view-choice,.kanban .view-tools,.kanban form[role=search]{gap:6px}
 .kanban form[role=search] :is(input,select,button){padding:8px;font-size:13px}
 .kanban .categories a{padding:6px 5px;gap:3px;font-size:12px}
@@ -429,7 +439,16 @@ header>:focus-visible{outline-color:#81f5cf}
 {{else}}
 <nav aria-label="Breadcrumb"><a href="/" data-ui>Catalog</a><span>/</span>{{if .Crumbs}}<a href="{{.RootURL}}"{{if not (or .Type .Container)}} data-ui{{end}}>{{.ListTitle}}</a>{{range .Crumbs}}<span>/</span><a href="{{.URL}}">{{.Title}}</a>{{end}}{{else if .Selected.Path}}<a href="{{.ListURL}}"{{if not (or .Type .Container)}} data-ui{{end}}>{{.ListTitle}}</a>{{else}}<span{{if not (or .Type .Container)}} data-ui{{end}}>{{.ListTitle}}</span>{{end}}{{if .Selected.Path}}<span>/</span><span>{{if .Selected.ID}}{{.Selected.ID}}{{else if .Crumbs}}{{basename .Selected.Path}}{{else}}{{.Selected.Path}}{{end}}</span>{{end}}</nav>
 {{if not .Selected.Path}}
-<div class="headline"><h1{{if not (or .Type .Container)}} data-ui{{end}}>{{.ListTitle}}</h1><div class="actions">{{if .ToggleURL}}<a data-ui href="{{.ToggleURL}}">{{.ToggleLabel}}</a>{{end}}{{template "refresh" .ListURL}}</div></div>
+<div class="headline catalog-title">
+<h1{{if not (or .Type .Container)}} data-ui{{end}}>{{.ListTitle}}</h1>
+{{if .FlatURL}}
+<nav class="scopes" aria-label="Scope">
+<a href="{{.FlatURL}}"{{if not .ByFolder}} aria-current="page"{{end}} data-ui><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 4h14M3 10h14M3 16h14"/></svg>Entire catalog</a>
+<a href="{{.FoldersURL}}"{{if .ByFolder}} aria-current="page"{{end}} data-ui><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M2 5q0-1 1-1h5l2 2h7q1 0 1 1v8q0 1-1 1H3q-1 0-1-1Z"/></svg>By folder</a>
+</nav>
+{{end}}
+{{template "refresh" .ListURL}}
+</div>
 {{if .Day}}<div data-day="{{.Day}}" aria-busy="true">{{end}}
 <div class="view-tools">
 {{template "views" .}}

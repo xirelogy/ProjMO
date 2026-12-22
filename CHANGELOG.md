@@ -22,6 +22,7 @@ New PMOs start on **schema 6**. Opening an existing PMO preserves its format. Ad
 
 - [Markdown previews and questions](docs/previews.md) open HTTP and HTTPS links in a new tab and keep heading links local.
 - The [effort breakdown](docs/running.md) aligns task statuses in their own column and keeps each badge beside its task on small screens.
+- Recursive catalog lists show both **Entire catalog** and **By folder** with a checkmark on the current scope.
 
 ## 0.1.8
 

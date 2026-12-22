@@ -40,6 +40,12 @@ module.exports = async function languages({ browser, base, client }) {
   assert.equal(await page.locator("input[type=search]").getAttribute("aria-label"), "搜尋文件");
   await other.goto(base);
   assert.equal(await other.locator("h1").innerText(), "目录");
+  for (const [reader, labels] of [[page, ["整個目錄", "依資料夾"]], [other, ["整个目录", "按文件夹"]]]) {
+    await reader.goto(base + "/catalog/wave");
+    assert.deepEqual(await reader.locator(".scopes a").allTextContents(), labels);
+    assert(await reader.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await reader.goto(base);
+  }
   // An explicit script overrides region. Unsupported languages fall back to English.
   for (const [tags, lang] of [
     [["zh-Hans-HK"], "zh-Hans"],
