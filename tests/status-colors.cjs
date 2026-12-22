@@ -26,6 +26,9 @@ module.exports = async function statusColors({ browser, client, serve, root }) {
   const ids = {};
   for (const status of [...open, ...closed]) ids[status] = await add("risk", status);
   const parent = await add("release", "triage", "members: [" + ids.triage + "]");
+  // A Markdown table enables register styling. It must leave generated
+  // contribution badges (including type-specific colors) untouched.
+  fs.appendFileSync(root + "/" + changes.at(-1).path, "\n\n| Status |\n|---|\n| triage |\n");
   const labels = ["**Active**", "Triage", "CUSTOM", "unknown", "constructor", "done", "—", "", "`active`", "![sample](sample.png)"];
   const table = "| Status |\n|---|\n" + labels.map((label) => "| " + label + " |").join("\n");
   fs.writeFileSync(root + "/register.md", table);
@@ -48,7 +51,7 @@ module.exports = async function statusColors({ browser, client, serve, root }) {
       return [el.dataset.tone, css.color, css.backgroundColor];
     });
     const badge = (id) => page.locator(`a[href="/docs/${id}"] .status`);
-    for (const width of [1280, 390]) {
+    for (const width of [1280, 390, 320]) {
       await page.setViewportSize({ width, height: 850 });
       await visit("/all/view/kanban");
       const palette = {};
@@ -72,7 +75,15 @@ module.exports = async function statusColors({ browser, client, serve, root }) {
       await visit("/docs/" + parent);
       assert.deepEqual(await colors(page.locator("aside .status")), parentColors);
       assert.deepEqual(await colors(page.locator(".member .status")), palette.triage);
+      assert.equal(await page.locator(".contributions .status").count(), 1);
       assert.deepEqual(await colors(page.locator(".contributions .status")), palette.triage);
+      await page.locator(".workload summary").click();
+      const badgeCell = page.locator(".contributions .status");
+      const height = (await badgeCell.boundingBox()).height;
+      await badgeCell.evaluate(el => { el.textContent = "verification"; });
+      assert.equal((await badgeCell.boundingBox()).height, height);
+      await badgeCell.evaluate(el => { el.textContent = "long-custom-status".repeat(4); });
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await visit("/docs/" + ids.triage);
       assert.deepEqual(await colors(page.locator("aside dd .status")), palette.triage);
       assert.deepEqual(await colors(page.locator("aside section a + .status")), parentColors);

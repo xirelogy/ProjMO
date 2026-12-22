@@ -271,15 +271,22 @@ a.plan-card:hover,a.plan-card:focus-visible{border-color:var(--accent);text-deco
 .contributions thead th{color:var(--sub);font-size:12px;font-weight:600;padding:0 0 8px}
 .contributions tbody tr{border-top:1px solid var(--line)}
 .contributions tbody th{font-weight:400}
-.contributions :is(th,td):not(:first-child){width:16%;text-align:right}
+/* Only Task grows. Estimated and Remaining allow ranges, Spent is a single value. */
+.contributions thead th:nth-child(2){width:124px}
+.contributions thead th:nth-child(n+3){width:112px}
+.contributions thead th:nth-child(4){width:80px}
+.contributions :is(th,td):nth-child(2){padding-left:12px}
+.contributions :is(th,td):nth-child(n+3){text-align:right;padding-left:6px}
 .contributions td{font-weight:600}
 .contributions td small{display:none}
-@container (max-width:540px){
+@container (max-width:630px){
 .contributions,.contributions tbody{display:block}
 .contributions thead{display:none}
-.contributions tbody tr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 0}
-.contributions tbody th{grid-column:1/-1;padding:0}
-.contributions td:not(:first-child){width:auto;text-align:left;padding:0}
+.contributions tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(min(94px,40%),1fr);gap:8px;padding:12px 0}
+.contributions tbody th{grid-column:span 2;padding:0}
+.contributions tbody td:nth-child(2){text-align:right}
+.contributions .status{font-size:12px;padding-inline:7px}
+.contributions td:not(:first-child){text-align:left;padding:0}
 .contributions td small{display:block;font-weight:400;margin:0}
 }
 .item .effort,.plan-card .effort{color:var(--prose);font-size:12px}
@@ -616,15 +623,15 @@ header>:focus-visible{outline-color:#81f5cf}
 {{if or $.Batch (gt (len .Contributions) 1)}}
 <details><summary data-ui>Show contributions · {{len .Contributions}} distinct {{if eq (len .Contributions) 1}}task{{else}}tasks{{end}}</summary>
 <table class="contributions" aria-label="Task contributions">
-<thead><tr><th scope="col" data-ui>Task</th><th scope="col" data-ui>Estimated</th><th scope="col" data-ui>Spent</th><th scope="col" data-ui>Remaining</th></tr></thead>
+<thead><tr><th scope="col" data-ui>Task</th><th scope="col" data-ui>Status</th><th scope="col" data-ui>Estimated</th><th scope="col" data-ui>Spent</th><th scope="col" data-ui>Remaining</th></tr></thead>
 <tbody>
 {{range .Contributions}}<tr>
 <th scope="row">
 {{template "priority" .Priority}}{{if eq .Path $.Selected.Path}}<strong data-ui>Own effort</strong>{{else if eq .State "missing"}}{{.ID}} · <span data-ui>missing</span>{{else}}<a href="/docs/{{.ID}}">{{or .Title .ID}}</a>{{end}}
-{{if .Status}}{{template "status" ($.Styles.Badge .Type .Status .Category)}}{{end}}
 {{if not $allClosed}}{{template "contribution-demand" .}}{{end}}
 {{if .ImplementedBy}}<small data-ui>Implemented by{{range .ImplementedBy}} <a href="/docs/{{.}}">{{.}}</a>{{end}}</small>{{end}}
 </th>
+<td>{{if .Status}}{{template "status" ($.Styles.Badge .Type .Status .Category)}}{{else}}<span aria-label="No status">—</span>{{end}}</td>
 <td><small data-ui>Estimated</small>{{template "duration" .Estimate}}</td>
 <td><small data-ui>Spent</small>{{template "duration" .Spent}}</td>
 <td><small data-ui>Remaining</small>{{template "duration" .Remaining}}</td>

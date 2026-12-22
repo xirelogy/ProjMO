@@ -21,6 +21,7 @@ New PMOs start on **schema 6**. Opening an existing PMO preserves its format. Ad
 ## Unreleased
 
 - [Markdown previews and questions](docs/previews.md) open HTTP and HTTPS links in a new tab and keep heading links local.
+- The [effort breakdown](docs/running.md) aligns task statuses in their own column and keeps each badge beside its task on small screens.
 
 ## 0.1.8
 

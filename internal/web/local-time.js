@@ -18,7 +18,7 @@ document.addEventListener("reader-language", () => formatLocalTimes(document));
 // or interpreting its text as HTML. Leave empty cells and code samples alone.
 const register = document.querySelector("article > .document[data-status-tones]");
 const statusTones = JSON.parse(register?.dataset.statusTones ?? "{}");
-for (const table of register?.querySelectorAll("table") ?? []) {
+for (const table of register?.querySelectorAll("table:not(.contributions)") ?? []) {
   for (const header of table.querySelectorAll("thead th")) {
     if (header.textContent.trim().toLowerCase() !== "status") continue;
     for (const row of table.querySelectorAll("tbody tr")) {

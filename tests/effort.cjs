@@ -30,7 +30,7 @@ module.exports = async function checkEffort({ browser, root, base, client }) {
     assert.equal(await p.locator(".demand").count(), 0);
     assert.deepEqual(await p.locator(".effort-summary b").allTextContents(), ["5h", "4h", "2h", "6h", "1h"]);
     await p.locator(".workload summary").click();
-    assert.deepEqual(await p.locator(".contributions td").allInnerTexts().then(values => values.map(v => v.split("\n").pop())), ["5h", "4h", "2h"]);
+    assert.deepEqual(await p.locator(".contributions td:nth-child(n+3)").allInnerTexts().then(values => values.map(v => v.split("\n").pop())), ["5h", "4h", "2h"]);
     assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await p.locator(".workload details a").first().click();
     assert.equal(p.url(), base + "/docs/FIX-01");
@@ -98,14 +98,32 @@ module.exports = async function checkEffort({ browser, root, base, client }) {
     assert.equal(await p.locator(".workload .views").count(), 0);
     assert.equal(await p.locator(".members .views").count(), 1);
     assert.equal(await table.locator("tbody tr").count(), 3);
-    assert.deepEqual(await table.locator("thead th:visible").allTextContents(), width === 390 ? [] : ["Task", ...labels]);
+    assert.deepEqual(await table.locator("thead th:visible").allTextContents(), width === 390 ? [] : ["Task", "Status", ...labels]);
+    if (width === 1280) {
+      const widths = () => table.locator("thead th").evaluateAll(headers =>
+        headers.map(cell => cell.getBoundingClientRect().width));
+      const original = await widths();
+      await p.setViewportSize({ width: 1500, height: 930 });
+      const wider = await widths();
+      assert.deepEqual(wider.slice(1), original.slice(1));
+      assert(wider[0] > original[0]);
+      assert(wider[0] > (await table.boundingBox()).width / 2);
+      await p.setViewportSize({ width, height: 930 });
+    }
     const rightEdges = cells => cells.evaluateAll(nodes => nodes.map(el => el.getBoundingClientRect().right));
-    const columns = await rightEdges(table.locator("thead th:not(:first-child)"));
+    const columns = await rightEdges(table.locator("thead th:nth-child(n+3)"));
     for (const [id, priority, hours] of [[a, "P10", ["4h", "—", "—"]], [b, "P2", ["8h", "6h", "3h"]], [c, "P1", ["6h", "4h", "—"]]]) {
       const row = table.locator("tbody tr").filter({ has: p.locator('a[href="/docs/' + id + '"]') });
       assert.equal(await row.locator(".priority").innerText(), priority);
-      assert(await row.locator(".status").isVisible());
-      const cells = row.locator("td");
+      assert(await row.locator("td:nth-child(2) .status").isVisible());
+      const badge = await row.locator(".status").boundingBox();
+      const task = await row.locator("th").boundingBox();
+      assert(badge.x >= task.x + task.width - 1);
+      if (width === 1280) {
+        const heading = await table.locator('th[scope="col"]').nth(1).boundingBox();
+        assert(badge.x >= heading.x && badge.x < heading.x + heading.width);
+      }
+      const cells = row.locator("td:nth-child(n+3)");
       if (width === 390) {
         assert.deepEqual(await row.locator("td small:visible").allTextContents(), labels);
       } else {
@@ -129,7 +147,7 @@ module.exports = async function checkEffort({ browser, root, base, client }) {
     assert.equal(await table.locator("tbody tr").count(), 2);
     assert.equal(await table.locator('a[href="/docs/' + investigation + '"]').count(), 0);
     const own = table.locator("tbody tr").filter({ hasText: "Own effort" });
-    assert.deepEqual((await own.locator("td").allInnerTexts()).map(v => v.split("\n").pop()), ["2h", "1h", "1h"]);
+    assert.deepEqual((await own.locator("td:nth-child(n+3)").allInnerTexts()).map(v => v.split("\n").pop()), ["2h", "1h", "1h"]);
     await table.getByRole("link", { name: /Build/ }).click();
     assert.equal(p.url(), base + "/docs/" + b);
     assert.equal(await p.locator(".workload details").count(), 0);
