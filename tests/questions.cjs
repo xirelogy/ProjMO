@@ -118,6 +118,20 @@ module.exports = async function questions({ browser, client, serve, body, a, bas
   await mobile.locator("textarea").last().fill("Private edit");
   await desktop.getByLabel("Operators").check();
   await desktop.locator("textarea").first().fill(text);
+  for (const page of [desktop, mobile]) {
+    const link = page.getByRole("link", { name: "Retry", exact: true });
+    await page.context().route("https://example.invalid/**", route => route.fulfill({ body: "Guide", contentType: "text/html" }));
+    const [tab] = await Promise.all([
+      page.waitForEvent("popup"),
+      page === desktop ? link.press("Enter") : link.click(),
+    ]);
+    await tab.getByText("Guide", { exact: true }).waitFor({ timeout: 5000 });
+    assert.equal(tab.url(), "https://example.invalid/guide?q=1#retry");
+    assert(await tab.evaluate(() => !window.opener && !document.referrer));
+    await tab.close();
+    assert.equal(page.url(), p.url);
+  }
+  assert.equal(await desktop.locator("textarea").first().inputValue(), text);
   assert.deepEqual((await a.call("preview_answers", { id })).answers, {});
   const save = async (page, count) => {
     await page.getByText("Unsaved changes in this tab", { exact: true }).waitFor();

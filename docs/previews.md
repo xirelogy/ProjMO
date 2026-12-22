@@ -22,6 +22,8 @@ See [the tool examples](mcp.md#preview_create) for exact inputs and limits. Ordi
 
 A preview opened in a background tab waits until the tab is visible to lay out Mermaid diagrams. Switching to the tab renders them automatically and keeps any unsaved feedback in place. If the browser cannot measure the labels, the reader leaves the diagram source visible.
 
+In previews and question prompts, select an absolute HTTP or HTTPS link to open it in a new tab. Your draft answers stay in the preview. A link such as `[Details](#details)` jumps to a heading in the same preview. Relative file paths and unsupported links appear as text. The reader makes no external requests when displaying or updating the preview.
+
 ## Ask questions in a preview
 
 Start the [reader](#start-the-reader) before creating questions. Enable JavaScript. Keep the reader running. Closing a tab or reconnecting MCP preserves saved replies, but stopping the reader loses the whole preview, including images and replies.

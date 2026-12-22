@@ -18,6 +18,10 @@ Use `projmo version` to identify your executable. For a managed folder, `projmo 
 
 New PMOs start on **schema 6**. Opening an existing PMO preserves its format. Adding a catalog feature can raise the schema to the minimum shown above. Before changing the format, back up the full PMO and check every client and reader against the target schema. The SQLite schema applies only to the rebuildable cache.
 
+## Unreleased
+
+- [Markdown previews and questions](docs/previews.md) open HTTP and HTTPS links in a new tab and keep heading links local.
+
 ## 0.1.8
 
 - A [stable version tag](docs/releases.md) starts GitHub Actions to test and package Linux and macOS binaries for AMD64 and ARM64. [Verify the checksums](docs/install.md#download-a-release) before installation.

@@ -122,7 +122,7 @@ function startQuestions(current, enhance, expires) {
     next.querySelector(".share").addEventListener("click", share);
     next.addEventListener("input", edited);
     next.addEventListener("click", (event) => {
-      const link = event.target.closest("a[href]");
+      const link = event.target.closest('a[href^="#"]');
       if (link && link.closest("article")) {
         event.preventDefault();
         if (link.hash) {

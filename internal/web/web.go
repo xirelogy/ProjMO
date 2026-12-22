@@ -26,6 +26,7 @@ import (
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/extension"
 	"github.com/yuin/goldmark/text"
+	"github.com/yuin/goldmark/util"
 
 	"projmo/internal/catalog"
 	"projmo/internal/document"
@@ -788,6 +789,7 @@ func (e *Reader) markdownFragment(v *webPage, src []byte, prefix string) error {
 	md := goldmark.New(goldmark.WithExtensions(extension.Table, extension.Strikethrough, extension.TaskList))
 	tree := md.Parser().Parse(text.NewReader(src))
 	used := map[string]int{}
+	var unsupported []ast.Node
 	err := ast.Walk(tree, func(n ast.Node, enter bool) (ast.WalkStatus, error) {
 		if !enter {
 			return ast.WalkContinue, nil
@@ -825,12 +827,16 @@ func (e *Reader) markdownFragment(v *webPage, src []byte, prefix string) error {
 					t.Destination = []byte((&url.URL{Path: "/images/" + target}).String())
 				}
 			}
+		case *ast.AutoLink:
+			if v.Preview != nil && !previewExternalLink(t, t.URL(src)) {
+				unsupported = append(unsupported, t)
+			}
 		case *ast.Link:
 			if v.Preview != nil {
-				if prefix != "" && bytes.HasPrefix(t.Destination, []byte("#")) {
+				if bytes.HasPrefix(t.Destination, []byte("#")) {
 					t.Destination = []byte("#" + prefix + string(t.Destination[1:]))
-				} else if !bytes.HasPrefix(t.Destination, []byte("#")) {
-					t.Destination = nil
+				} else if !previewExternalLink(t, t.Destination) {
+					unsupported = append(unsupported, t)
 				}
 				break
 			}
@@ -855,12 +861,49 @@ func (e *Reader) markdownFragment(v *webPage, src []byte, prefix string) error {
 	if err != nil {
 		return err
 	}
+	// Unwrap after walking so formatting, images and adjacent links are
+	// visited normally, even when the surrounding link is unsupported.
+	for _, link := range unsupported {
+		parent := link.Parent()
+		if auto, ok := link.(*ast.AutoLink); ok {
+			parent.ReplaceChild(parent, link, ast.NewString(auto.Label(src)))
+			continue
+		}
+		for link.FirstChild() != nil {
+			child := link.FirstChild()
+			link.RemoveChild(link, child)
+			parent.InsertBefore(parent, link, child)
+		}
+		parent.RemoveChild(parent, link)
+	}
 	var b bytes.Buffer
 	if err = md.Renderer().Render(&b, src, tree); err != nil {
 		return err
 	}
 	v.Body = htmltmpl.HTML(b.String())
 	return nil
+}
+
+// Resolve Markdown references as Goldmark does, before URL escaping can
+// turn malformed percent escapes into valid ones.
+func previewExternalLink(link ast.Node, destination []byte) bool {
+	if link.Kind() == ast.KindLink {
+		destination = util.UnescapePunctuations(destination)
+		destination = util.ResolveNumericReferences(destination)
+		destination = util.ResolveEntityNames(destination)
+	}
+	u, err := url.Parse(string(destination))
+	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Hostname() == "" {
+		return false
+	}
+	if port := u.Port(); port != "" {
+		if _, err := strconv.ParseUint(port, 10, 16); err != nil {
+			return false
+		}
+	}
+	link.SetAttributeString("target", []byte("_blank"))
+	link.SetAttributeString("rel", []byte("noopener noreferrer"))
+	return true
 }
 
 // Only serve inventory files. Check signatures before displaying inline.

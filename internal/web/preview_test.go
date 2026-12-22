@@ -61,3 +61,24 @@ func TestPreviewBrowser(t *testing.T) {
 		t.Fatal("missing expiry notice")
 	}
 }
+
+func TestPreviewLinkDestinations(t *testing.T) {
+	src := []byte("## Here\n\n[local](#here) [site](https://example.org/p?q=1&amp;x=2#here) <http://example.org/>\n\n" +
+		"[**File**](../note.md)[Empty]()[Hostless](https:///missing)[Port](http://example.org:99999) " +
+		"[Bad](https://example.org/%ZZ) [Relative](//example.org) [Script](javascript:alert%281%29) " +
+		"<javascript:alert(1)> <user@example.org>")
+	v := &webPage{Preview: &previewPage{}}
+	if err := new(Reader).markdownFragment(v, src, "q1-"); err != nil {
+		t.Fatal(err)
+	}
+	body := string(v.Body)
+	for _, want := range []string{`href="#q1-here"`, `href="https://example.org/p?q=1&amp;x=2#here"`, `href="http://example.org/"`,
+		"<strong>File</strong>EmptyHostlessPort", "Bad Relative Script", "user@example.org"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("missing %q in %s", want, body)
+		}
+	}
+	if strings.Count(body, "<a ") != 3 || strings.Count(body, `target="_blank"`) != 2 || strings.Count(body, `rel="noopener noreferrer"`) != 2 {
+		t.Fatal(body)
+	}
+}

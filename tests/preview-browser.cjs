@@ -97,7 +97,7 @@ async function checkDiagram(p) {
         "```",
         "| Step | Result |",
         "|---|---|",
-        "| Retry | Same number |",
+        "| [Retry](https://example.invalid/guide?q=1#retry) | Same number |",
         "| New request | New number |",
         "",
         "```go",
@@ -164,6 +164,10 @@ async function checkDiagram(p) {
       await p.getByText(body.title, { exact: true }).click();
       await p.locator("img.diagram").waitFor();
       await checkDiagram(p);
+      const retry = p.getByRole("link", { name: "Retry", exact: true });
+      assert.equal(await retry.getAttribute("href"), "https://example.invalid/guide?q=1#retry");
+      assert.equal(await retry.getAttribute("target"), "_blank");
+      assert.equal(await retry.getAttribute("rel"), "noopener noreferrer");
 
       assert.equal(await p.locator("img.diagram").count(), 1);
       assert.equal((await p.locator(".hljs-keyword").count()) > 0, true);
