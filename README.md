@@ -1,5 +1,7 @@
 # ProjMO
 
+[![Latest stable release](https://img.shields.io/github/v/release/xirelogy/ProjMO)](https://github.com/xirelogy/ProjMO/releases/latest)
+
 **English** · [简体中文](README.zh-CN.md)
 
 ProjMO helps you and your coding agents manage a project in a folder of Markdown records and supporting files. Agents use a local MCP server to find documents, reserve record numbers and report edits. The browser lets you read records, follow links and review why a file changed.

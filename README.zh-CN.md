@@ -1,5 +1,7 @@
 # ProjMO
 
+[![最新稳定版](https://img.shields.io/github/v/release/xirelogy/ProjMO)](https://github.com/xirelogy/ProjMO/releases/latest)
+
 [English](README.md) · **简体中文**
 
 ProjMO 让你和编程智能体在同一个文件夹里管理项目。项目记录用 Markdown 编写，相关附件也保存在这里。智能体通过本地 MCP 服务查找文档、预留记录编号并报告修改。你可以在浏览器中阅读记录、查看关联文档，了解每次修改的原因。
