@@ -1,0 +1,98 @@
+name: Recover release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag (vMAJOR.MINOR.PATCH)
+        required: true
+        type: string
+      run_id:
+        description: Failed Release run ID (the number after /actions/runs/)
+        required: true
+        type: string
+      confirm:
+        description: Publish all four archives without native Apple Silicon verification
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+  checks: read
+
+concurrency:
+  group: release-refs/tags/${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      commit: ${{ steps.check.outputs.commit }}
+      artifact: ${{ steps.check.outputs.artifact }}
+    steps:
+      - name: Require the default branch and explicit approval
+        if: ${{ !inputs.confirm || github.ref != format('refs/heads/{0}', github.event.repository.default_branch) }}
+        run: |
+          echo "::error::Select the default branch and confirm the Apple Silicon exception."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify original release jobs and runner failure
+        id: check
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        env:
+          TAG: ${{ inputs.tag }}
+          RELEASE_RUN: ${{ inputs.run_id }}
+        with:
+          script: |
+            const { recovery } = require('./scripts/recover-release.cjs')
+            const source = await recovery(github, context.repo, process.env.TAG, process.env.RELEASE_RUN)
+            for (const [key, value] of Object.entries(source)) core.setOutput(key, value)
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.run_id }}
+          artifact-ids: ${{ steps.check.outputs.artifact }}
+          merge-multiple: true
+          path: packages
+      - name: Verify manifest, Apple Silicon checksum and Mach-O architecture
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+        run: node -e "require('./scripts/recover-release.cjs').inspectApple('packages', process.env.VERSION)"
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.run_id }}
+          artifact-ids: ${{ needs.verify.outputs.artifact }}
+          merge-multiple: true
+          path: packages
+      - name: Publish with the native verification exception recorded
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+          COMMIT: ${{ needs.verify.outputs.commit }}
+          TAG: ${{ inputs.tag }}
+          RELEASE_RUN: ${{ inputs.run_id }}
+        with:
+          script: |
+            const publish = require('./scripts/publish.cjs')
+            await publish(github, context.repo, {
+              VERSION: process.env.VERSION, COMMIT: process.env.COMMIT,
+              GITHUB_REF_NAME: process.env.TAG, recoveryRun: process.env.RELEASE_RUN
+            }, 'packages')

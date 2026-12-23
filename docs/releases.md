@@ -52,3 +52,14 @@ Record the run URL, tag, commit and five asset names. Follow the [download check
 - If an upload stops, leave the draft private. Rerun the failed job for the same tag. It reuses matching assets and replaces incomplete or mismatched uploads in its own draft. Rehearse this in the test repository by cancelling during upload, then verify the five assets after retrying.
 - If a draft belongs to someone else, contains unexpected files or has lost the workflow marker, the job stops. Review it with the release owner. Never publish a partial draft by hand.
 - Rerunning a published tag leaves its release and assets unchanged. If a fix requires a new commit, choose a new version and tag. Keep existing tags in place. See [rollback instructions](install.md#pin-or-switch-a-release) for installed clients.
+
+### Recover a macOS ARM64 runner outage
+
+If GitHub repeatedly fails to assign a hosted Apple Silicon runner, a maintainer with write access can publish the original packages with an explicit exception. Keep the tag in place. The [recovery workflow](../.github/workflows/recover-release.yml) runs from the default branch, so it can handle a tag created before that workflow was added.
+
+1. Open the failed **Release** run. Confirm that the build, both Linux jobs and Intel macOS passed. Check that the Apple Silicon job never started and GitHub reported that a hosted runner could not acquire it. Copy the numeric run ID immediately following `/actions/runs/` in the URL.
+2. Open **Actions → Recover release → Run workflow**. Select the default branch. Enter the existing tag including `v` and the failed run ID.
+3. Review the loss of native coverage. The workflow checks the archive manifest, executable checksum and ARM64 Mach-O header on Linux. These checks cannot establish that the program launches on Apple Silicon.
+4. To authorize publication of all four archives and `SHA256SUMS`, check the confirmation box and click **Run workflow**. The release notes disclose the missing native check and link to the original run.
+
+Recovery requires the original unexpired `packages` artifact and a matching tag and commit. It stops if the Apple Silicon job started on any attempt, GitHub's runner failure annotation is absent, another required job failed or the package checks fail. Inspect the original run and rerun the normal workflow if needed. After publication, verify the downloads and record the native check as outstanding until tested on Apple Silicon.

@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { assets, sha256 } = require("./release-assets.cjs");
 
-module.exports = async function publish(github, repo, { VERSION, COMMIT, GITHUB_REF_NAME }, dir) {
+module.exports = async function publish(github, repo, { VERSION, COMMIT, GITHUB_REF_NAME, recoveryRun }, dir) {
   const tag = "v" + VERSION;
   if (GITHUB_REF_NAME !== tag) throw Error("Tag and build version disagree");
   const { repos, git } = github.rest;
@@ -46,7 +46,7 @@ module.exports = async function publish(github, repo, { VERSION, COMMIT, GITHUB_
       throw Error("Refusing to modify a published or unrelated release");
     }
     if (data.assets.some(a => !names.includes(a.name))) throw Error("Unexpected release assets");
-    return data.assets;
+    return data;
   }
 
   // Resume our own draft. Keep matching bytes and replace incomplete uploads.
@@ -55,7 +55,7 @@ module.exports = async function publish(github, repo, { VERSION, COMMIT, GITHUB_
     const data = fs.readFileSync(path.join(dir, name));
     const digest = "sha256:" + sha256(data);
     digests.set(name, digest);
-    const existing = (await snapshot()).find(a => a.name === name);
+    const existing = (await snapshot()).assets.find(a => a.name === name);
     if (existing?.state === "uploaded" && existing.digest === digest) continue;
     if (existing) await repos.deleteReleaseAsset({ ...repo, asset_id: existing.id });
     await repos.uploadReleaseAsset({ ...request, name, data, headers: {
@@ -66,11 +66,17 @@ module.exports = async function publish(github, repo, { VERSION, COMMIT, GITHUB_
   }
 
   await verifyTag();
-  const uploaded = await snapshot();
+  const { assets: uploaded, body: notes } = await snapshot();
   if (uploaded.length !== names.length || names.some(name =>
     !uploaded.some(a => a.name === name && a.state === "uploaded" && a.digest === digests.get(name)))) {
     throw Error("Release incomplete or remote SHA-256 mismatch");
   }
-  const { data } = await repos.updateRelease({ ...request, draft: false });
+  // Add the disclosure atomically with publication, including when resuming a draft.
+  const update = { ...request, draft: false };
+  if (recoveryRun) {
+    const run = `https://github.com/${repo.owner}/${repo.repo}/actions/runs/${recoveryRun}`;
+    update.body = `**Apple Silicon verification exception.** GitHub could not assign a macOS ARM64 runner in [the release run](${run}). The archive and executable checksums and ARM64 format were verified. Native execution was not tested.\n\n${notes}`;
+  }
+  const { data } = await repos.updateRelease(update);
   console.log("Published", data.html_url);
 };
