@@ -59,6 +59,11 @@ module.exports = async function batchViews({ browser, root, base, client }) {
     assert.equal(await page.locator(".members .grouping [aria-current]").innerText(), "By status");
     await page.reload();
     assert(await board.isVisible());
+    if (width === 1280) {
+      await page.setViewportSize({ width: 1920, height: 800 });
+      assert((await board.boundingBox()).width > 1300);
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
     await page.close();
   }
   const plain = await browser.newPage({ javaScriptEnabled: false });

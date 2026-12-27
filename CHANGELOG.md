@@ -22,6 +22,7 @@ New PMOs start on **schema 6**. Opening an existing PMO preserves its format. Ad
 ## Unreleased
 
 - [Catalog cards](docs/running.md#read-documents-and-browse-collections) keep counts and arrows aligned below full names and folder paths, even when labels wrap.
+- [Catalogs, documents and previews](docs/running.md#read-documents-and-browse-collections) use the available window width while keeping paragraphs and answer fields readable.
 
 ## 0.1.9
 

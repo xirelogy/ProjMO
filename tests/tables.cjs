@@ -5,6 +5,7 @@ module.exports = async function tables({ browser, base, root, client }) {
   const markdown = [
     "# Table review",
     "A paragraph should keep its comfortable line length. ".repeat(10),
+    "~~~\n" + "code ".repeat(100) + "\n~~~",
     "| Surface | What to review |\n|---|---|\n| Command menus | " +
       "Check the menu in both languages 文字。 ".repeat(12) +
       " `" +
@@ -37,7 +38,8 @@ module.exports = async function tables({ browser, base, root, client }) {
       await page.locator(".choice input").first().check();
       await page.locator("textarea").fill("Draft 草稿");
     }
-    for (const width of [1578, 1101, 640, 390, 320]) {
+    let previous;
+    for (const width of [1280, 1578, 1920, 2560, 1101, 640, 390, 320]) {
       await page.setViewportSize({ width, height: 835 });
       const box = await page.evaluate(() => {
         const range = document.createRange();
@@ -49,11 +51,19 @@ module.exports = async function tables({ browser, base, root, client }) {
           width: document.documentElement.scrollWidth,
           table: document.querySelector("article table").clientWidth,
           prose: document.querySelector("article p").clientWidth,
+          code: document.querySelector("article pre").clientWidth,
+          answer: document.querySelector("textarea")?.clientWidth,
         };
       });
       assert.equal(box.lines, 1, JSON.stringify(box));
       assert(box.width <= width, JSON.stringify(box));
-      if (width === 1578) assert(box.table > box.prose, JSON.stringify(box));
+      if (width >= 1578) {
+        assert(box.table > box.prose && box.table > previous.table, JSON.stringify(box));
+        assert.equal(box.code, box.table);
+        assert.equal(box.prose, previous.prose);
+        assert.equal(box.answer, previous.answer);
+      }
+      previous = box;
     }
     const wide = page.locator("article table").last();
     await page.waitForFunction(

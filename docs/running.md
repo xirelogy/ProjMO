@@ -57,7 +57,9 @@ Theme and language choices need JavaScript. Your browser remembers these prefere
 
 ### Read documents and browse collections
 
-Markdown tables in documents, previews and questions can use more horizontal space than paragraphs. Column widths adjust to the content. Long links and code can wrap. If a wide table still needs more room, scroll inside it or focus it with Tab and use the arrow keys.
+Widen the window to fit more catalog cards in a row and give lists, documents and previews more room. Tables, diagrams, code blocks and embedded Kanban boards can use the available width. Paragraphs and answer fields keep a comfortable line length. You can resize the window while drafting a reply.
+
+Markdown table columns adjust to the content. Long links and code can wrap. If a wide table still needs more room, scroll inside it or focus it with Tab and use the arrow keys.
 
 Expand **Reservations** in the catalog to see each purpose and open any target by ID or path. The count is the number of reservations, even if one reservation covers several documents. The catalog shows **Reservations (0)** when none are active. On a reserved document, expand **Reservations** to see the reason, holder and expiry. **Also reserved** links to any other documents covered by the same reservation.
 
