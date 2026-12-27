@@ -69,6 +69,7 @@ var browser = htmltmpl.Must(htmltmpl.New("browser").Funcs(htmltmpl.FuncMap{
 	"minuteHours":  planning.Hours,
 	"hours":        planning.Interval.Hours,
 	"basename":     path.Base,
+	"splitAfter":   strings.SplitAfter,
 	"displayName":  func() string { return release.DisplayName },
 	"buildVersion": func() string { return release.Version },
 	"historyTime": func(stamp string) string {

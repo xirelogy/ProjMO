@@ -19,6 +19,10 @@ Use `projmo version` to identify your executable. For a managed folder, `projmo 
 
 New PMOs start on **schema 6**. Opening an existing PMO preserves its format. Adding a catalog feature can raise the schema to the minimum shown above. Before changing the format, back up the full PMO and check every client and reader against the target schema. The SQLite schema applies only to the rebuildable cache.
 
+## Unreleased
+
+- [Catalog cards](docs/running.md#read-documents-and-browse-collections) keep counts and arrows aligned below full names and folder paths, even when labels wrap.
+
 ## 0.1.9
 
 - [Markdown files and numbered records](docs/running.md#file-previews) render Mermaid diagrams offline with expandable source.

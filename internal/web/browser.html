@@ -103,16 +103,29 @@ input{flex:1 1 180px}button{cursor:pointer;background:var(--accent);border-color
 button:hover{background:var(--hover)}
 .refresh{display:inline-flex;align-items:center;gap:7px;background:var(--paper);color:var(--accent);border-color:var(--control);padding:8px 14px}
 .refresh:hover{background:var(--mint);border-color:var(--accent)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px}
 .card,.listing,.document{background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 3px #17353605}
 .card{padding:22px;color:inherit;text-decoration:none;flex-wrap:wrap}
 .card:hover{border-color:var(--accent);text-decoration:none}
 .card svg{width:42px;height:42px;background:var(--mint);color:var(--accent);padding:9px;border-radius:10px}
-.name{font-size:17px;font-weight:650;min-width:0}
+/* Share the name and footer tracks across each row, including wrapped counts. */
+.grid .card{display:grid;grid-row:span 2;grid-template-rows:subgrid;align-items:start;justify-content:stretch;min-width:0;padding:18px 20px 12px;gap:14px}
+.name{font-size:17px;font-weight:650;line-height:1.35;align-items:start;min-width:0}
+.name svg{flex:none;margin-top:2px}
+.name div{min-width:0}
 .name small,.item small{display:block;font-size:12px;font-weight:400;margin-top:3px}
-.name small{font-family:ui-monospace,monospace}
-.name b{font-size:12px;color:var(--accent);background:var(--mint);padding:3px 7px;border-radius:5px}
-.count{display:flex;align-items:center;gap:20px;color:var(--sub)}.arrow{color:var(--accent)}
+.name small{font-family:ui-monospace,monospace;line-height:1.5;margin-top:5px}
+.name b{display:inline-block;max-width:100%;vertical-align:2px;font-size:12px;line-height:1.25;color:var(--accent);background:var(--mint);padding:3px 7px;border-radius:5px}
+.count{container-type:inline-size;display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;align-items:center;gap:6px 12px;color:var(--sub);padding-top:10px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums;line-height:1.4}
+.count .open-count{justify-self:start;max-width:100%;padding:3px 9px}
+.count .files{grid-column:2;justify-self:end;max-width:100%}
+.arrow{color:var(--accent)}
+.count .arrow{grid-column:3;line-height:1.2}
+@container (width < 220px){
+.count .open-count,.count .files{grid-column:1 / span 2;justify-self:start}
+.count .arrow{grid-row:1}
+.count .open-count~.arrow{grid-row:1 / span 2}
+}
 .row{display:grid;grid-template-columns:minmax(0,1fr) 18%;align-items:center;gap:12px;padding:16px 20px}
 .listing .row{grid-auto-flow:column;grid-auto-columns:minmax(138px,17%)}
 .target{font-variant-numeric:tabular-nums}
@@ -180,7 +193,6 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:9px}dt{color:var(--s
 .categories a[aria-current]{background:var(--paper);color:var(--accent);box-shadow:0 1px 4px #142e311a}
 .categories b,.open-count{font-size:12px;font-weight:600;padding:1px 7px;border-radius:12px;background:var(--chip)}
 .categories [aria-current] b,.open-count{background:var(--mint);color:var(--accent)}
-.count{flex-wrap:wrap;gap:12px}
 @media(max-width:460px){.categories a{font-size:13px;padding:7px;gap:4px}}
 .empty{padding:22px 8px}
 @media(max-width:1100px){.layout{display:block}aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:20px}article{padding-bottom:10px}}
@@ -189,8 +201,8 @@ header{padding:0 16px;gap:12px}.labels{display:none}
 .target small{display:inline;margin-right:5px}
 .target.unset{display:none}
 main{padding-top:24px}.row.item{display:flex;flex-wrap:wrap;font-size:12px}
-.item>div{width:100%}.card{padding:16px}.card svg{width:35px;height:35px}
-form input[type=search]{flex-basis:100%}form select{flex:1 1 auto}.count{gap:10px}
+.item>div{width:100%}.grid .card{padding:15px 16px 12px;gap:13px}.card svg{width:35px;height:35px}
+form input[type=search]{flex-basis:100%}form select{flex:1 1 auto}
 }
 .views,.grouping,.scopes{display:flex;flex-wrap:wrap;gap:4px;padding:4px;background:var(--track);border-radius:10px;width:fit-content;max-width:100%;font-size:14px;margin:0 0 20px}
 .views a,.grouping a,.scopes a{padding:7px 13px;color:var(--prose);border-radius:7px;font-weight:600;text-decoration:none;line-height:1.5}
@@ -576,8 +588,10 @@ header>:focus-visible{outline-color:#81f5cf}
 {{define "entry"}}
 <a class="card" href="{{.URL}}">
 <div class="name"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2 6a2 2 0 0 1 2-2h6l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM2 10h20"/></svg>
-<div>{{.Label}}{{if .Prefix}} <b>{{.Prefix}}</b>{{end}}<small>{{.Path}}</small></div></div>
-<div class="count" data-ui>{{if .Grouped}}<span class="open-count" data-ui>{{.Open}} open</span>{{end}}{{.Count}} {{if eq .Count 1}}file{{else}}files{{end}} <span class="arrow">→</span></div>
+<div>{{.Label}}{{if .Prefix}} <b>{{.Prefix}}</b>{{end}}<small>{{range $i, $part := splitAfter .Path "/"}}{{if and $i $part}}<wbr>{{end}}{{$part}}{{end}}</small></div></div>
+<div class="count">{{if .Grouped}}<span class="open-count" data-ui>{{.Open}} open</span>{{end}}
+<span class="files" data-ui>{{.Count}} {{if eq .Count 1}}file{{else}}files{{end}}</span>
+<span class="arrow" aria-hidden="true">→</span></div>
 </a>
 {{end}}
 

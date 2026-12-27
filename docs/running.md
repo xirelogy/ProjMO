@@ -82,7 +82,9 @@ A record keeps the same badge color across List, both Kanban views, document met
 
 With JavaScript enabled, the reader also colors labels in Markdown tables headed **Status**. It preserves the text and ignores capitalization when matching labels. A cell has no record type, so it stays gray if different types use different colors for that label. Empty cells, dashes, code samples and images stay as written.
 
-For [grouped types](catalog.md#status-categories), the catalog card shows the open count and file total. Use **Open** and **Closed** to filter by the project's status categories. Counts apply to matching files in the current folder and its descendants before pagination. Text and exact status filters narrow the counts. **All** includes files without a status. Switching categories keeps the other filters and returns to the first page. **Clear filters** resets the category, exact status and search term.
+Each catalog card shows its full name and folder path above the file total and arrow. [Grouped types](catalog.md#status-categories) also show the open count. On narrow cards the counts can stack. Select anywhere on a card to open it.
+
+Use **Open** and **Closed** to filter by the project's status categories. Counts apply to matching files in the current folder and its descendants before pagination. Text and exact status filters narrow the counts. **All** includes files without a status. Switching categories keeps the other filters and returns to the first page. **Clear filters** resets the category, exact status and search term.
 
 When a collection mixes files with and without a status, **Tracked** keeps every nonempty status, including unmapped values. List starts on **All** and Kanban starts on **Tracked**, including in **All files**. An explicit choice follows you across view changes and refreshes. For example, open `/all/category/all/view/kanban` to include files without a status. **Tracked** disappears when the matching files all have a status or all lack one.
 

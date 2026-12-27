@@ -83,6 +83,7 @@ async function checkDiagram(p) {
   let browser;
   try {
     browser = await chromium.launch({ executablePath: process.env.CHROMIUM || "/usr/bin/chromium" });
+    await require("./catalog-cards.cjs")({ browser, client, serve, root: tmp + "/cards" });
     await require("./status-colors.cjs")({ browser, client, serve, root: tmp + "/badges" });
     await require("./preview-diagrams.cjs").documentDiagrams({ browser, client, serve, root: tmp + "/documents" });
     let a = await client();
