@@ -6,6 +6,7 @@ Use `projmo version` to identify your executable. For a managed folder, `projmo 
 
 | Release | Release date | PMO schemas supported | SQLite schema | What changes the PMO format |
 | --- | --- | --- | --- | --- |
+| [0.1.10](#0110) | 2026-12-26 | 1–7 | 2 | No change |
 | [0.1.9](#019) | 2026-12-22 | 1–7 | 2 | No change |
 | [0.1.8](#018) | 2026-12-21 | 1–7 | 2 | No change |
 | [0.1.7](#017) | 2026-12-20 | 1–7 | 2 | No change |
@@ -19,10 +20,12 @@ Use `projmo version` to identify your executable. For a managed folder, `projmo 
 
 New PMOs start on **schema 6**. Opening an existing PMO preserves its format. Adding a catalog feature can raise the schema to the minimum shown above. Before changing the format, back up the full PMO and check every client and reader against the target schema. The SQLite schema applies only to the rebuildable cache.
 
-## Unreleased
+## 0.1.10
 
 - [Catalog cards](docs/running.md#read-documents-and-browse-collections) keep counts and arrows aligned below full names and folder paths, even when labels wrap.
 - [Catalogs, documents and previews](docs/running.md#read-documents-and-browse-collections) use the available window width while keeping paragraphs and answer fields readable.
+
+Upgrading from 0.1.9 requires no PMO or SQLite conversion. Save any decisions from temporary previews before restarting the reader.
 
 ## 0.1.9
 
